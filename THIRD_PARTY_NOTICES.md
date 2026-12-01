@@ -214,6 +214,37 @@ The in-app update window uses Markdig 1.3.2 to parse GitHub Release notes into
 safe WPF document elements. Markdig is distributed under the BSD 2-Clause
 License. Source and license: https://github.com/xoofx/markdig
 
+## scrcpy server 5.0.1 (Android mirroring)
+
+Android mirroring pushes the scrcpy server to the phone over ADB and runs it
+there. The Windows client is iPhoneMirror's own code.
+
+- Project: [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy)
+- File: `tools/android/scrcpy-server.jar` (release asset `scrcpy-server-v5.0.1`,
+  SHA-256 `764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`)
+- Licence: Apache License 2.0
+
+```text
+Copyright (C) 2018 Genymobile
+Copyright (C) 2018-2026 Romain Vimont
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+ADB (Android SDK Platform-Tools) is **not** redistributed. iPhoneMirror uses
+an ADB server that is already installed, for example through
+`winget install Google.PlatformTools`.
+
 ## Satoshi interface font
 
 Satoshi is designed by Indian Type Foundry and distributed through

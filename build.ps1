@@ -66,6 +66,12 @@ if (-not $SkipFont) {
         Write-Warning "Satoshi font unavailable; the UI will use Segoe UI. $($_.Exception.Message)"
     }
 }
+
+# Android mirroring pushes this pinned, hash-verified server to the phone.
+try { & (Join-Path $Root (Join-Path 'scripts' 'fetch_scrcpy_server.ps1')) }
+catch {
+    Write-Warning "scrcpy server unavailable; Android mirroring will be disabled. $($_.Exception.Message)"
+}
 if ($PrepareUxPlayComponent -and ($TestBuild -or $OmitUxPlayRuntime -or -not $Version)) {
     throw '-PrepareUxPlayComponent requires an explicit release -Version and cannot be used with -TestBuild or -OmitUxPlayRuntime.'
 }

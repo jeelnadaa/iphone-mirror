@@ -118,6 +118,12 @@ internal static class AndroidAdbTests
         Require(server.Requests.Contains("host:transport:SER123") &&
             server.Requests.Contains("shell:echo hi"), "shell runs on the selected transport");
 
+        Require(ScrcpyServerSession.BuildCommand(0x1234abcd, new ScrcpyOptions()) ==
+            "CLASSPATH=/data/local/tmp/scrcpy-server.jar app_process / com.genymobile.scrcpy.Server 5.0.1 " +
+            "scid=1234abcd log_level=info tunnel_forward=true video_codec=h264 max_size=0 max_fps=60 " +
+            "video_bit_rate=16000000 audio=true audio_codec=raw audio_dup=false control=true stay_awake=true",
+            "scrcpy server command uses v5 option names and native resolution by default");
+
         var jar = Encoding.ASCII.GetBytes(new string('j', 150_000));
         await client.PushAsync("SER123", new MemoryStream(jar), "/data/local/tmp/scrcpy-server.jar",
             420, DateTimeOffset.FromUnixTimeSeconds(1_700_000_000), token);

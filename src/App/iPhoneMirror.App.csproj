@@ -70,6 +70,15 @@
     <EmbeddedResource Include="$(AirPlayPhoneAudioTestHashes)"
                       LogicalName="IPhoneMirror.App.Components.AirPlayPhoneAudioTest.sha256"
                       Condition="'$(AirPlayPhoneAudioTestHashes)' != ''" />
+    <!-- Pinned scrcpy server (Apache-2.0) for Android mirroring; fetched and
+         SHA-256 verified by scripts/fetch_scrcpy_server.ps1. -->
+    <Content Include="..\..\dist\android\scrcpy-server.jar" Condition="Exists('..\..\dist\android\scrcpy-server.jar')">
+      <Link>tools\android\scrcpy-server.jar</Link>
+      <TargetPath>tools\android\scrcpy-server.jar</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
     <Content Include="$(UsbBridgeRoot)\iUsbBridge.exe">
       <Link>tools\iUsbBridge.exe</Link>
       <TargetPath>tools\iUsbBridge.exe</TargetPath>

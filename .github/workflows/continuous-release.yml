@@ -87,7 +87,8 @@ jobs:
             work/dependencies
             tools/ddi
             dist/fonts
-          key: downloads-${{ runner.os }}-${{ hashFiles('scripts/ffmpeg-runtime-manifest.psd1', 'config/uxplay-component.json', 'config/ddi-bundles.json', 'scripts/fetch_satoshi_font.ps1') }}
+            dist/android
+          key: downloads-${{ runner.os }}-${{ hashFiles('scripts/ffmpeg-runtime-manifest.psd1', 'config/uxplay-component.json', 'config/ddi-bundles.json', 'scripts/fetch_satoshi_font.ps1', 'scripts/fetch_scrcpy_server.ps1') }}
           restore-keys: downloads-${{ runner.os }}-
 
       - name: Set up MSYS2 UCRT64 for UxPlay and the CoreDevice decoder
