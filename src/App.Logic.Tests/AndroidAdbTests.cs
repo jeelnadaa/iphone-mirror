@@ -11,9 +11,97 @@ using IPhoneMirror.App.Services.Android;
 /// </summary>
 internal static class AndroidAdbTests
 {
+    private sealed class RecordingSink : IExternalMediaSink
+    {
+        internal List<(uint Kind, uint Width, uint Height, byte[] Data)> Pushed { get; } = [];
+        public void Push(uint kind, uint width, uint height, byte[] data, int length) =>
+            Pushed.Add((kind, width, height, data.AsSpan(0, length).ToArray()));
+    }
+
+    private static byte[] SessionPacket(uint width, uint height)
+    {
+        var packet = new byte[12];
+        packet[0] = 0x80;
+        BinaryPrimitives.WriteUInt32BigEndian(packet.AsSpan(4), width);
+        BinaryPrimitives.WriteUInt32BigEndian(packet.AsSpan(8), height);
+        return packet;
+    }
+
+    private static byte[] MediaPacket(bool config, bool keyFrame, ulong pts, byte[] payload)
+    {
+        var packet = new byte[12 + payload.Length];
+        var flags = pts | (config ? 1UL << 62 : 0) | (keyFrame ? 1UL << 61 : 0);
+        BinaryPrimitives.WriteUInt64BigEndian(packet, flags);
+        BinaryPrimitives.WriteUInt32BigEndian(packet.AsSpan(8), (uint)payload.Length);
+        payload.CopyTo(packet, 12);
+        return packet;
+    }
+
+    private static byte[] Codec(uint id)
+    {
+        var bytes = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(bytes, id);
+        return bytes;
+    }
+
+    private static async Task ReadsScrcpyStreamsAsync()
+    {
+        byte[] sps = [0, 0, 0, 1, 0x67, 0x64], au = [0, 0, 0, 1, 0x65, 0x88, 0x84];
+        var video = new MemoryStream([.. Codec(ScrcpyStreamReader.CodecH264),
+            .. SessionPacket(1080, 2340), .. MediaPacket(true, false, 0, sps),
+            .. MediaPacket(false, true, 16_666, au),
+            .. SessionPacket(2340, 1080), .. MediaPacket(true, false, 0, sps),
+            .. MediaPacket(false, true, 33_333, au)]);
+        var sink = new RecordingSink();
+        var sizes = new List<(uint, uint)>();
+        var frames = await ScrcpyStreamReader.PumpVideoAsync(video, sink,
+            (width, height) => sizes.Add((width, height)), CancellationToken.None);
+        Require(frames == 2 && sizes.SequenceEqual([(1080u, 2340u), (2340u, 1080u)]),
+            "video reader reports frames and every session size (rotation)");
+        Require(sink.Pushed.Select(item => item.Kind).SequenceEqual([9u, 10u, 9u, 10u]) &&
+            sink.Pushed[0] is { Width: 1080, Height: 2340 } && sink.Pushed[2] is { Width: 2340, Height: 1080 } &&
+            sink.Pushed[1].Data.SequenceEqual(au), "video reader forwards config and access units with session size");
+
+        var pcm = new byte[4096];
+        Array.Fill<byte>(pcm, 7);
+        var audio = new MemoryStream([.. Codec(ScrcpyStreamReader.AudioRaw),
+            .. MediaPacket(true, false, 0, [1, 2, 3, 4]), .. MediaPacket(false, false, 1, pcm),
+            .. MediaPacket(false, false, 2, [1, 2, 3])]);
+        var audioSink = new RecordingSink();
+        Require(await ScrcpyStreamReader.PumpAudioAsync(audio, audioSink, CancellationToken.None) &&
+            audioSink.Pushed.Count == 1 && audioSink.Pushed[0] is { Kind: 2, Width: 48000, Height: 2 } &&
+            audioSink.Pushed[0].Data.Length == 4096,
+            "audio reader forwards 48 kHz stereo PCM and skips config and partial frames");
+
+        Require(!await ScrcpyStreamReader.PumpAudioAsync(new MemoryStream(Codec(0)), new RecordingSink(),
+            CancellationToken.None), "audio disabled by the device (codec id 0) is reported, not an error");
+        try
+        {
+            await ScrcpyStreamReader.PumpVideoAsync(new MemoryStream([.. Codec(1)]), new RecordingSink(),
+                null, CancellationToken.None);
+            Require(false, "a configuration error must throw");
+        }
+        catch (InvalidDataException) { }
+        try
+        {
+            var oversized = MediaPacket(false, false, 0, [1]);
+            BinaryPrimitives.WriteUInt32BigEndian(oversized.AsSpan(8), 64 * 1024 * 1024);
+            await ScrcpyStreamReader.PumpVideoAsync(new MemoryStream([.. Codec(ScrcpyStreamReader.CodecH264),
+                .. oversized]), new RecordingSink(), null, CancellationToken.None);
+            Require(false, "an oversized packet must throw");
+        }
+        catch (InvalidDataException) { }
+
+        var name = new byte[64];
+        "Pixel 8"u8.CopyTo(name);
+        Require(await ScrcpyStreamReader.ReadDeviceNameAsync(new MemoryStream(name), CancellationToken.None) == "Pixel 8",
+            "device name metadata is NUL-trimmed");
+    }
+
     internal static async Task RunAsync()
     {
         ParsesDeviceList();
+        await ReadsScrcpyStreamsAsync();
         using var server = new FakeAdbServer();
         var client = new AdbClient(server.EndPoint);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
@@ -55,7 +143,7 @@ internal static class AndroidAdbTests
         }
         catch (ArgumentException) { }
 
-        Console.WriteLine("PASS Android ADB client: version, device list, transport, shell, sync push and failures.");
+        Console.WriteLine("PASS Android ADB client and scrcpy v5 stream reader: devices, transport, shell, sync push, sessions, audio and failures.");
     }
 
     private static void ParsesDeviceList()
