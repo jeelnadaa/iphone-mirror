@@ -407,7 +407,8 @@ function Assert-PublishedOutput {
     $fullPublishRoot = (Resolve-Path -LiteralPath $PublishRoot).Path.TrimEnd('\')
     $actualArtifacts = @(Get-ChildItem -LiteralPath $PublishRoot -Recurse -File |
         ForEach-Object { $_.FullName.Substring($fullPublishRoot.Length + 1) })
-    $optionalArtifacts = @('AppleMobileDeviceSupport64.msi')
+    # The scrcpy server for Android mirroring is fetched with a pinned SHA-256.
+    $optionalArtifacts = @('AppleMobileDeviceSupport64.msi', 'tools\android\scrcpy-server.jar')
     if ($RequireCoreDeviceDecoder -or (Test-Path -LiteralPath (Join-Path $PublishRoot 'tools\CoreDevice'))) {
         Assert-CoreDeviceDecoder $PublishRoot
         $optionalArtifacts += $CoreDeviceArtifacts

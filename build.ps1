@@ -806,7 +806,9 @@ try {
             'Assets\iPhoneMirror.ico',
             'licenses\WPF-UI-LICENSE.md',
             'licenses\WPF-UI-ThirdPartyNotices.txt',
-            'AppleMobileDeviceSupport64.msi'
+            'AppleMobileDeviceSupport64.msi',
+            # Pinned, hash-verified scrcpy server for Android mirroring.
+            'tools\android\scrcpy-server.jar'
         )
         if ($UseMediaOutputRuntime) {
             $optionalPublishedArtifacts += @($MediaOutputRuntimeFiles | ForEach-Object {
