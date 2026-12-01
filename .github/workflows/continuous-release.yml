@@ -142,6 +142,16 @@ jobs:
           IPHONE_MIRROR_UPDATE_REPOSITORY: ${{ github.repository }}
         run: ./build.ps1 -Configuration Release -Version $env:RELEASE_VERSION
 
+      - name: Install Microsoft SBOM Tool
+        shell: pwsh
+        run: |
+          $tool = Get-Command sbom-tool,sbom -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $tool) {
+            dotnet tool install --global Microsoft.Sbom.DotNetTool
+            if ($LASTEXITCODE -ne 0) { throw "Failed to install Microsoft SBOM Tool." }
+          }
+
       - name: Package Setup, portable ZIP, checksums and SBOM
         shell: pwsh
         env:
