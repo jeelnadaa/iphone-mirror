@@ -149,6 +149,8 @@ jobs:
         run: >-
           ./scripts/package_release.ps1
           -Version $env:RELEASE_VERSION
+          -AllowVersionOverride
+          -OmitUxPlayRuntime
           -SkipBuild
           -GenerateSbom
           -RequireCoreDeviceDecoder
