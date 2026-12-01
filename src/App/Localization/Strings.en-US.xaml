@@ -2367,4 +2367,12 @@ Pair, select and save.</system:String>
     <system:String x:Key="IndependentPreviewAppearanceTitle">Independent window preview</system:String>
     <system:String x:Key="PreviewDeviceFrameColorLabel">Phone body color</system:String>
     <system:String x:Key="PreviewDeviceFrameColorHelp">Saved per device and shared by the main and independent windows.</system:String>
+    <system:String x:Key="AndroidStatusReady">Ready · USB debugging</system:String>
+    <system:String x:Key="AndroidStatusUnauthorized">Allow USB debugging on the phone</system:String>
+    <system:String x:Key="AndroidStatusOffline">Offline · reconnect the phone</system:String>
+    <system:String x:Key="AndroidDriverReady">Android · connected through ADB</system:String>
+    <system:String x:Key="AndroidMirrorServerMissing">The Android mirroring component is missing. Reinstall iPhoneMirror</system:String>
+    <system:String x:Key="AndroidMirrorNoFrame">No video arrived. Unlock the phone and try again</system:String>
+    <system:String x:Key="AndroidMirrorDisconnected">Android mirroring disconnected</system:String>
+    <system:String x:Key="AndroidMirrorFailed">Could not start Android mirroring. Check the cable and allow USB debugging on the phone</system:String>
 </ResourceDictionary>

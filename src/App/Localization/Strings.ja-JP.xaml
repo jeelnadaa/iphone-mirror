@@ -2367,4 +2367,12 @@ BluetoothとAssistiveTouchが必要です。
     <system:String x:Key="IndependentPreviewAppearanceTitle">独立ウィンドウのプレビュー</system:String>
     <system:String x:Key="PreviewDeviceFrameColorLabel">スマートフォンの本体カラー</system:String>
     <system:String x:Key="PreviewDeviceFrameColorHelp">デバイスごとに保存し、メインウィンドウと独立ウィンドウで共有します。</system:String>
+    <system:String x:Key="AndroidStatusReady">準備完了 · USB デバッグ</system:String>
+    <system:String x:Key="AndroidStatusUnauthorized">スマートフォンで USB デバッグを許可してください</system:String>
+    <system:String x:Key="AndroidStatusOffline">オフライン · スマートフォンを再接続してください</system:String>
+    <system:String x:Key="AndroidDriverReady">Android · ADB で接続済み</system:String>
+    <system:String x:Key="AndroidMirrorServerMissing">Android ミラーリング コンポーネントがありません。iPhoneMirror を再インストールしてください</system:String>
+    <system:String x:Key="AndroidMirrorNoFrame">映像が届きません。スマートフォンのロックを解除して、もう一度お試しください</system:String>
+    <system:String x:Key="AndroidMirrorDisconnected">Android ミラーリングが切断されました</system:String>
+    <system:String x:Key="AndroidMirrorFailed">Android ミラーリングを開始できません。ケーブルを確認し、スマートフォンで USB デバッグを許可してください</system:String>
 </ResourceDictionary>

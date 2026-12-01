@@ -2367,4 +2367,12 @@
     <system:String x:Key="IndependentPreviewAppearanceTitle">独立窗口预览</system:String>
     <system:String x:Key="PreviewDeviceFrameColorLabel">手机机身颜色</system:String>
     <system:String x:Key="PreviewDeviceFrameColorHelp">按当前设备保存，主页面和独立窗口共用。</system:String>
+    <system:String x:Key="AndroidStatusReady">就绪 · USB 调试</system:String>
+    <system:String x:Key="AndroidStatusUnauthorized">请在手机上允许 USB 调试</system:String>
+    <system:String x:Key="AndroidStatusOffline">离线 · 请重新连接手机</system:String>
+    <system:String x:Key="AndroidDriverReady">Android · 已通过 ADB 连接</system:String>
+    <system:String x:Key="AndroidMirrorServerMissing">缺少 Android 投屏组件，请重新安装 iPhoneMirror</system:String>
+    <system:String x:Key="AndroidMirrorNoFrame">未收到画面。请解锁手机后重试</system:String>
+    <system:String x:Key="AndroidMirrorDisconnected">Android 投屏已断开</system:String>
+    <system:String x:Key="AndroidMirrorFailed">无法启动 Android 投屏。请检查数据线，并在手机上允许 USB 调试</system:String>
 </ResourceDictionary>

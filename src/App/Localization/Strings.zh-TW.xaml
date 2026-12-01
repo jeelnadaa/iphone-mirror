@@ -2367,4 +2367,12 @@
     <system:String x:Key="IndependentPreviewAppearanceTitle">獨立視窗預覽</system:String>
     <system:String x:Key="PreviewDeviceFrameColorLabel">手機機身顏色</system:String>
     <system:String x:Key="PreviewDeviceFrameColorHelp">依目前裝置儲存，主頁面與獨立視窗共用。</system:String>
+    <system:String x:Key="AndroidStatusReady">就緒 · USB 偵錯</system:String>
+    <system:String x:Key="AndroidStatusUnauthorized">請在手機上允許 USB 偵錯</system:String>
+    <system:String x:Key="AndroidStatusOffline">離線 · 請重新連接手機</system:String>
+    <system:String x:Key="AndroidDriverReady">Android · 已透過 ADB 連線</system:String>
+    <system:String x:Key="AndroidMirrorServerMissing">缺少 Android 鏡像元件，請重新安裝 iPhoneMirror</system:String>
+    <system:String x:Key="AndroidMirrorNoFrame">未收到畫面。請解鎖手機後再試</system:String>
+    <system:String x:Key="AndroidMirrorDisconnected">Android 鏡像已中斷</system:String>
+    <system:String x:Key="AndroidMirrorFailed">無法啟動 Android 鏡像。請檢查傳輸線，並在手機上允許 USB 偵錯</system:String>
 </ResourceDictionary>

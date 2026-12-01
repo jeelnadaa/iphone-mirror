@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using IPhoneMirror.App.Interop;
 using IPhoneMirror.App.Localization;
 using IPhoneMirror.App.Services;
+using IPhoneMirror.App.Services.Android;
 
 namespace IPhoneMirror.App.Models;
 
@@ -12,6 +13,9 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
 {
     internal const string WirelessUdidPrefix = "airplay://";
     internal const string MediaCastUdid = "media-cast://active";
+    internal const string AndroidUdidPrefix = "android://";
+    internal const string AndroidUsbTransport = "USB (ADB)";
+    internal const string AndroidNetworkTransport = "Wi-Fi (ADB)";
 
     private string _name;
     private string _productType;
@@ -47,40 +51,55 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
     public bool IsPairedNetwork => string.Equals(ConnectionType, "Network", StringComparison.OrdinalIgnoreCase);
     public bool IsMediaCast => IsMediaCastUdid(Udid);
     public bool IsTablet => ProductType.StartsWith("iPad", StringComparison.OrdinalIgnoreCase);
+    /// <summary>An Android device reached through ADB. It never enters Apple
+    /// driver, usbmux, QuickTime, identity-binding or bridge flows.</summary>
+    public bool IsAndroid => IsAndroidUdid(Udid);
+    /// <summary>A source mirrored through an external session (CoreDevice over
+    /// the network, or Android over ADB) rather than USB QuickTime capture.</summary>
+    internal bool IsExternalSource => IsPairedNetwork || IsAndroid;
+    /// <summary>A physically connected Apple device on the USB/usbmux path.</summary>
+    internal bool IsAppleUsb => !IsWireless && !IsMediaCast && !IsPairedNetwork && !IsAndroid;
+    /// <summary>The Android serial ADB uses for this device, or null for Apple sources.</summary>
+    internal string? AndroidSerial => GetAndroidSerial(Udid);
     public string AutomationId => IsMediaCast ? "MediaCastDeviceCard" : "DeviceCard";
 
     public string DisplayName => IsMediaCast
         ? LocalizationService.Get("MediaCastDeviceName")
+        : IsAndroid ? string.IsNullOrWhiteSpace(Name) ? "Android" : Name
         : IsWindowsUsbName(Name)
         ? string.IsNullOrWhiteSpace(ProductType) ? LocalizationService.Get("WiredAppleDeviceName") : ModelDisplay
         : string.IsNullOrWhiteSpace(Name) ? "iPhone" : Name;
     public string ModelDisplay => IsMediaCast
         ? LocalizationService.Get("MediaCastDeviceModel")
+        : IsAndroid ? string.IsNullOrWhiteSpace(ProductType) ? "Android" : ProductType
         : string.IsNullOrWhiteSpace(ProductType)
         ? IsWireless ? "AirPlay" : LocalizationService.Get(
             State == ConnectionState.UsbPresentNoMux ? "DeviceBindingModelUnknown" : "ModelLoading")
         : AppleProductNames.Resolve(ProductType);
     public string OsDisplay => IsMediaCast
         ? LocalizationService.Get("MediaCastDeviceConnection")
+        : IsAndroid ? AndroidVersionDisplay(OsVersion)
         : string.IsNullOrWhiteSpace(OsVersion)
         ? IsWireless ? LocalizationService.Get("WirelessLocalNetwork") : "iOS -"
         : IsWireless
             ? $"iOS {OsVersion} · {LocalizationService.Get("WirelessLocalNetwork")}"
             : $"iOS {OsVersion}";
     public string ShortUdid => IsMediaCast ? "AirPlay / DLNA" : IsWireless ? "AirPlay" :
+        IsAndroid ? AndroidSerial ?? string.Empty :
         Udid.Length <= 18 ? Udid : $"{Udid[..8]}...{Udid[^6..]}";
     public bool Ready => State is ConnectionState.Ready;
     public bool IsDisconnected => State is ConnectionState.Disconnected;
     public bool HasConnectionError => State is ConnectionState.Error;
     internal bool HasWiredDisplayMetadata => !string.IsNullOrWhiteSpace(Name) && !IsWindowsUsbName(Name) &&
         !string.IsNullOrWhiteSpace(ProductType) && !string.IsNullOrWhiteSpace(OsVersion);
-    public bool HasPendingWiredReadiness => !IsWireless && !IsMediaCast && !IsPairedNetwork &&
+    public bool HasPendingWiredReadiness => IsAppleUsb &&
         (!Ready || _captureNeedsPreparation);
     public string CardTransport => IsMediaCast ? "AirPlay / DLNA" : IsWireless ? "AirPlay" : IsPairedNetwork ? "Wi-Fi" :
+        IsAndroid ? ConnectionType :
         string.IsNullOrWhiteSpace(ConnectionType) ? "—" : ConnectionType;
     public string CardModel => IsMediaCast || string.IsNullOrWhiteSpace(ProductType) ? "—" : ModelDisplay;
     public string CardSystemVersion => IsMediaCast || string.IsNullOrWhiteSpace(OsVersion)
-        ? "—" : $"{(IsTablet ? "iPadOS" : "iOS")} {OsVersion}";
+        ? "—" : IsAndroid ? AndroidVersionDisplay(OsVersion) : $"{(IsTablet ? "iPadOS" : "iOS")} {OsVersion}";
     public string StatusDisplay => LocalizationService.Get(StatusDisplayKey);
     public bool IsMirroring => _isMirroring;
     public string CardStatusDetail => IsMirroring ? CardStatusDisplay : StatusDisplay;
@@ -89,13 +108,14 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
         "ConnectionUsbNoMux" or "ConnectionUsbCommunicationPending" => "DeviceCardStatusWaitingForConnection",
         "ConnectionUsbCapturePending" => "DeviceCardStatusCapturePending",
         "ConnectionPaired" => "DeviceCardStatusUnlock",
-        "ConnectionReady" => "DeviceCardStatusReady",
+        "ConnectionReady" or "AndroidStatusReady" => "DeviceCardStatusReady",
         "WirelessConnected" => "DeviceCardStatusConnected",
         "MediaCastDeviceActive" => "DeviceCardStatusCasting",
         var key => key,
     });
 
     private string StatusDisplayKey => IsMediaCast ? "MediaCastDeviceActive"
+        : IsAndroid ? AndroidStatusKey(State)
         : IsPairedNetwork ? "PairedNetworkOnline"
         : IsWireless ? "WirelessConnected" : State switch
         {
@@ -114,7 +134,7 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
             throw new ArgumentException("Cannot update a device item from a different UDID.",
                 nameof(source));
 
-        var wired = !source.IsWireless && !source.IsMediaCast;
+        var wired = !source.IsWireless && !source.IsMediaCast && !source.IsAndroid;
         var incomingName = wired && !source.Ready && string.Equals(source.Name, "iPhone", StringComparison.OrdinalIgnoreCase)
             ? string.Empty : source.Name;
         var changed = UpdateDisplayMetadata(new(incomingName, source.ProductType, source.OsVersion),
@@ -178,6 +198,50 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
 
     internal static bool IsWirelessUdid(string? udid) => udid?.StartsWith(
         WirelessUdidPrefix, StringComparison.OrdinalIgnoreCase) == true;
+
+    internal static bool IsAndroidUdid(string? udid) => udid?.StartsWith(
+        AndroidUdidPrefix, StringComparison.OrdinalIgnoreCase) == true;
+
+    internal static string? GetAndroidSerial(string? udid) =>
+        IsAndroidUdid(udid) && udid!.Length > AndroidUdidPrefix.Length ? udid[AndroidUdidPrefix.Length..] : null;
+
+    internal static string AndroidUdid(string serial) => AndroidUdidPrefix + serial;
+
+    internal static string AndroidVersionDisplay(string? version) =>
+        string.IsNullOrWhiteSpace(version) ? "Android" : $"Android {version}";
+
+    /// <summary>Maps an ADB device state ("device", "unauthorized", "offline", ...).</summary>
+    internal static ConnectionState AndroidConnectionState(string? adbState) => adbState switch
+    {
+        "device" => ConnectionState.Ready,
+        "unauthorized" or "authorizing" => ConnectionState.Paired,
+        "offline" or "connecting" or "bootloader" or "recovery" or "sideload" or "rescue" => ConnectionState.Connected,
+        _ => ConnectionState.Disconnected,
+    };
+
+    internal static string AndroidStatusKey(ConnectionState state) => state switch
+    {
+        ConnectionState.Ready => "AndroidStatusReady",
+        ConnectionState.Paired => "AndroidStatusUnauthorized",
+        _ => "AndroidStatusOffline",
+    };
+
+    internal static DeviceViewModel FromAndroid(AdbDevice device, string? androidVersion) => new(
+        AndroidUdid(device.Serial),
+        device.DisplayName,
+        string.IsNullOrWhiteSpace(device.Model) ? string.Empty : device.Model.Replace('_', ' '),
+        androidVersion?.Trim() ?? string.Empty,
+        device.IsNetwork ? AndroidNetworkTransport : AndroidUsbTransport,
+        device.State,
+        AndroidConnectionState(device.State));
+
+    /// <summary>One source per ADB serial, in ADB's order.</summary>
+    internal static IReadOnlyList<DeviceViewModel> FromAndroid(IEnumerable<AdbDevice> devices,
+        Func<string, string?> androidVersion) => devices
+        .Where(device => !string.IsNullOrWhiteSpace(device.Serial))
+        .GroupBy(device => device.Serial, StringComparer.Ordinal)
+        .Select(group => FromAndroid(group.First(), androidVersion(group.Key)))
+        .ToArray();
 
     internal static string? GetUsbUdid(string? udid)
     {
