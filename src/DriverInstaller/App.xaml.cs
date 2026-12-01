@@ -20,6 +20,8 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        IPhoneMirror.UI.Services.AutoToolTip.Register();
+        IPhoneMirror.UI.Animations.DialogEntrance.Register();
         if (IsUiPreviewMode)
         {
             base.OnStartup(e);

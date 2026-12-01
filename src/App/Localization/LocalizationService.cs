@@ -15,8 +15,11 @@ internal static class LocalizationService
 
     private const string DictionaryPrefix = "Localization/Strings.";
     private const string AppFontFamilyKey = "AppFontFamily";
-    private const string DefaultFontFamily = "Segoe UI, Microsoft YaHei UI";
-    private const string JapaneseFontFamily = "Segoe UI, Yu Gothic UI";
+    private const string WpfUiFontFamilyKey = "ContentControlThemeFontFamily";
+    // Satoshi first for Latin text; per-glyph fallback keeps CJK on system fonts.
+    private const string SatoshiFontFamily = "pack://application:,,,/Assets/Fonts/#Satoshi";
+    private const string DefaultFontFamily = SatoshiFontFamily + ", Segoe UI, Microsoft YaHei UI";
+    private const string JapaneseFontFamily = SatoshiFontFamily + ", Segoe UI, Yu Gothic UI";
     private static string _selectedLanguage = SystemLanguage;
     private static CultureInfo _effectiveCulture = CultureInfo.GetCultureInfo(English);
     private static Func<string, bool>? _savePreference;
@@ -141,11 +144,15 @@ internal static class LocalizationService
         var family = cultureName == Japanese ? JapaneseFontFamily : DefaultFontFamily;
         foreach (var dictionary in dictionaries)
         {
-            if (!dictionary.Contains(AppFontFamilyKey) ||
-                dictionary[AppFontFamilyKey] is System.Windows.Media.FontFamily current &&
-                current.Source == family)
-                continue;
-            dictionary[AppFontFamilyKey] = new System.Windows.Media.FontFamily(family);
+            // WPF-UI controls read ContentControlThemeFontFamily; keep both in step.
+            foreach (var key in new[] { AppFontFamilyKey, WpfUiFontFamilyKey })
+            {
+                if (!dictionary.Contains(key) ||
+                    dictionary[key] is System.Windows.Media.FontFamily current &&
+                    current.Source == family)
+                    continue;
+                dictionary[key] = new System.Windows.Media.FontFamily(family);
+            }
         }
     }
 

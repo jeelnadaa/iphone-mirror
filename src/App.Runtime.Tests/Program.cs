@@ -1223,7 +1223,8 @@ internal static partial class Program
         if (application.TryFindResource("StartMirroring") is not string start ||
             !start.Contains("螢幕鏡像", StringComparison.Ordinal) ||
             application.TryFindResource("NavigationTextFontFamily") is not FontFamily font ||
-            !font.Source.Equals("Microsoft JhengHei UI", StringComparison.OrdinalIgnoreCase))
+            !font.Source.Equals("pack://application:,,,/Assets/Fonts/#Satoshi, Microsoft JhengHei UI",
+                StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
                 "Hong Kong localization dictionary did not load at runtime.");
         applyLanguage.Invoke(null, ["system", false, false]);

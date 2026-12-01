@@ -17,10 +17,16 @@ internal static partial class Program
             ?? throw new InvalidOperationException($"{window.GetType().Name}: shared rounded frame missing.");
         var clip = window.Template.FindName("RoundedWindowContentClip", window) as FrameworkElement
             ?? throw new InvalidOperationException("Rounded content clip missing.");
+        // The frame follows the shared DialogCornerRadius token; the content
+        // clip must sit exactly inside the 1 DIP border.
+        var radius = window.TryFindResource("DialogCornerRadius") is CornerRadius token
+            ? token.TopLeft
+            : throw new InvalidOperationException("DialogCornerRadius token missing.");
         if (!window.AllowsTransparency || window.WindowStyle != WindowStyle.None ||
             window.Background is not SolidColorBrush { Color.A: 0 } ||
-            surface.CornerRadius != new CornerRadius(20) || surface.BorderThickness != new Thickness(1) ||
-            clip.Clip is not RectangleGeometry { RadiusX: 19, RadiusY: 19 })
+            surface.CornerRadius != new CornerRadius(radius) || surface.BorderThickness != new Thickness(1) ||
+            clip.Clip is not RectangleGeometry clipGeometry ||
+            clipGeometry.RadiusX != radius - 1 || clipGeometry.RadiusY != radius - 1)
             throw new InvalidOperationException($"{window.GetType().Name}: rounded alpha frame/clip mismatch.");
 
         // Verify actual alpha output, not only a Border.CornerRadius declaration.
@@ -71,7 +77,7 @@ internal static partial class Program
             throw new InvalidOperationException("Maximized window retained floating rounded margins.");
         window.WindowState = WindowState.Normal;
         window.UpdateLayout();
-        if (surface.CornerRadius != new CornerRadius(20))
+        if (surface.CornerRadius != new CornerRadius(radius))
             throw new InvalidOperationException("Restored window lost rounded corners.");
     }
 }

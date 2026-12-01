@@ -214,6 +214,20 @@ The in-app update window uses Markdig 1.3.2 to parse GitHub Release notes into
 safe WPF document elements. Markdig is distributed under the BSD 2-Clause
 License. Source and license: https://github.com/xoofx/markdig
 
+## Satoshi interface font
+
+Satoshi is designed by Indian Type Foundry and distributed through
+[Fontshare](https://www.fontshare.com/fonts/satoshi). It is licensed under the
+[ITF Free Font License](https://www.fontshare.com/licenses/itf-ffl), which is
+proprietary freeware and not an open-source licence. The licence permits
+embedding the font in desktop applications. It does not permit redistributing
+the font files through a repository, or modifying, subsetting or converting
+them. For this reason the font files are not part of this source tree.
+`scripts/fetch_satoshi_font.ps1` downloads the official files at build time,
+and they are compiled, unmodified, into the application assembly. Anyone who
+wants to use Satoshi separately must download it from Fontshare. Builds made
+without the font use Segoe UI.
+
 ## WPF-UI 4.3.0 and Microsoft Fluent System Icons
 
 The main application and standalone driver manager use WPF-UI 4.3.0. Its

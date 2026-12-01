@@ -390,7 +390,7 @@
             <Setter Property="Foreground" Value="{DynamicResource MediaOverlayTextBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="10,7"/>
-            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/>
             <Setter Property="FontSize" Value="{DynamicResource FontSize12}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -425,7 +425,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource MediaPlayerTrackBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/>
             <Setter Property="FontSize" Value="{DynamicResource FontSize12}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="ItemContainerStyle"
@@ -511,7 +511,7 @@
         </Style>
         <Style x:Key="MediaPlayerTimeTextStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource MediaPlayerSecondaryTextBrush}"/>
-            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/>
             <Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
             <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -1950,7 +1950,7 @@
                                                         Click="OnMediaCastSeekBackwardClick"
                                                         ToolTip="{DynamicResource MediaCastSeekBackward}"
                                                         AutomationProperties.AutomationId="MediaCastSeekBackwardButton">
-                                                    <TextBlock Text="−10" FontFamily="Segoe UI Variable Text, Segoe UI"
+                                                    <TextBlock Text="−10" FontFamily="{DynamicResource AppFontFamily}"
                                                                Foreground="{DynamicResource MediaOverlayTextBrush}"
                                                                FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold"/>
                                                 </Button>
@@ -1972,7 +1972,7 @@
                                                         Click="OnMediaCastSeekForwardClick"
                                                         ToolTip="{DynamicResource MediaCastSeekForward}"
                                                         AutomationProperties.AutomationId="MediaCastSeekForwardButton">
-                                                    <TextBlock Text="+10" FontFamily="Segoe UI Variable Text, Segoe UI"
+                                                    <TextBlock Text="+10" FontFamily="{DynamicResource AppFontFamily}"
                                                                Foreground="{DynamicResource MediaOverlayTextBrush}"
                                                                FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold"/>
                                                 </Button>

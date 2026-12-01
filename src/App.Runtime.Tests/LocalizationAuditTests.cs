@@ -222,7 +222,8 @@ internal static class LocalizationAuditTests
             foreach (var culture in new[] { "ja-JP", "en-US", "ja-JP", "zh-CN", "zh-HK", "zh-TW" })
             {
                 apply.Invoke(null, [culture, false, false]);
-                var expected = culture == "ja-JP" ? "Segoe UI, Yu Gothic UI" : "Segoe UI, Microsoft YaHei UI";
+                const string satoshi = "pack://application:,,,/Assets/Fonts/#Satoshi, ";
+                var expected = satoshi + (culture == "ja-JP" ? "Segoe UI, Yu Gothic UI" : "Segoe UI, Microsoft YaHei UI");
                 if (((FontFamily)app.FindResource("AppFontFamily")).Source != expected)
                     throw new InvalidOperationException($"Incorrect interface font resource: {culture}");
                 AssertFonts(existing, expected, culture + "/existing");

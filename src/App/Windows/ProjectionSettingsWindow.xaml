@@ -229,6 +229,7 @@
                             <StackPanel Visibility="{Binding WiredVideoLimitSettingsVisibility}">
                                 <TextBlock Text="{DynamicResource RenderResolutionLimit}" Style="{StaticResource DetailLabel}" Margin="0,10,0,5"/>
                                 <ComboBox AutomationProperties.Name="{DynamicResource RenderResolutionLimit}"
+                                    AutomationProperties.HelpText="{DynamicResource RenderResolutionLimitHelp}"
                                     x:Name="ResolutionComboBox"
                                     ItemsSource="{Binding ResolutionPresets}"
                                     DisplayMemberPath="Label"
@@ -236,6 +237,7 @@
                                     SelectedItem="{Binding SelectedResolutionPreset, Mode=TwoWay}"/>
                                 <TextBlock Text="{DynamicResource TargetFrameRate}" Style="{StaticResource DetailLabel}" Margin="0,10,0,5"/>
                                 <ComboBox AutomationProperties.Name="{DynamicResource TargetFrameRate}"
+                                    AutomationProperties.HelpText="{DynamicResource TargetFrameRateHelp}"
                                     x:Name="FrameRateComboBox"
                                     ItemsSource="{Binding FrameRates}"
                                     IsEnabled="{Binding CanChangeVideoPipeline}"

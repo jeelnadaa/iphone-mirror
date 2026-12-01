@@ -58,6 +58,7 @@
     <SolidColorBrush x:Key="ControlHoverBrush" Color="#FFF0F0F2"/>
     <SolidColorBrush x:Key="ControlPressedBrush" Color="#FFE5E5E8"/>
     <SolidColorBrush x:Key="IconButtonHoverBrush" Color="#14000000"/>
+    <SolidColorBrush x:Key="ButtonStateLayerBrush" Color="#10000000"/>
     <SolidColorBrush x:Key="IconButtonPressedBrush" Color="#24000000"/>
     <SolidColorBrush x:Key="ShortcutClearIconBrush" Color="#FFD70015"/>
     <SolidColorBrush x:Key="SelectionBrush" Color="#18000000"/>

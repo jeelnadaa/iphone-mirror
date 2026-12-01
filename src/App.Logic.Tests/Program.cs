@@ -346,6 +346,8 @@ foreach (var localizationPath in Directory.GetFiles(
             : localizationFileName.Contains("ja-JP", StringComparison.OrdinalIgnoreCase)
                 ? "Yu Gothic UI"
                 : "Segoe UI";
+    // Satoshi leads for Latin text; the language font supplies CJK glyphs.
+    expectedNavigationFont = "pack://application:,,,/Assets/Fonts/#Satoshi, " + expectedNavigationFont;
     Equal(expectedNavigationFont, navigationFont,
         $"navigation font matches the interface language in {Path.GetFileName(localizationPath)}");
     var noPingRecovery = localization.Descendants()
@@ -1193,7 +1195,7 @@ foreach (var requiredThemeKey in new[]
          {
               "AppBackgroundBrush", "SidebarBrush", "CardBrush", "CardHoverBrush",
                "ControlFillBrush", "ControlHoverBrush", "AccentBrush", "OnAccentBrush",
-               "IconButtonHoverBrush", "IconButtonPressedBrush",
+               "IconButtonHoverBrush", "IconButtonPressedBrush", "ButtonStateLayerBrush",
               "SuccessBrush", "WarningBrush", "ErrorBrush", "WarningSurfaceBrush",
               "ErrorSurfaceBrush", "PreviewChromeBrush", "PreviewPanelAltBrush",
               "PreviewBorderBrush", "PreviewTextBrush", "PreviewMutedTextBrush",

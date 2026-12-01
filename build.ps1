@@ -15,7 +15,9 @@ param(
     [string]$AppleSupportPackagePath,
     [switch]$ConfirmAppleRedistributionRights,
     [ValidatePattern('^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$')]
-    [string]$Version
+    [string]$Version,
+    # Build without the Satoshi interface font (falls back to Segoe UI).
+    [switch]$SkipFont
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,6 +57,15 @@ if ($NoPublish -and -not [string]::IsNullOrWhiteSpace($AppleSupportPackagePath))
     throw '-AppleSupportPackagePath cannot be used with -NoPublish.'
 }
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+# Satoshi (ITF Free Font License) may be embedded in the app but not committed
+# to a public repository, so it is fetched from Fontshare for each build.
+if (-not $SkipFont) {
+    try { & (Join-Path $Root (Join-Path 'scripts' 'fetch_satoshi_font.ps1')) }
+    catch {
+        Write-Warning "Satoshi font unavailable; the UI will use Segoe UI. $($_.Exception.Message)"
+    }
+}
 if ($PrepareUxPlayComponent -and ($TestBuild -or $OmitUxPlayRuntime -or -not $Version)) {
     throw '-PrepareUxPlayComponent requires an explicit release -Version and cannot be used with -TestBuild or -OmitUxPlayRuntime.'
 }

@@ -49,11 +49,13 @@ internal static class DriverLocalization
     {
         if (Application.Current is null) return;
         var family = Language == Japanese
-            ? new FontFamily("Segoe UI, Yu Gothic UI")
-            : new FontFamily("Segoe UI, Microsoft YaHei UI");
+            ? new FontFamily("pack://application:,,,/Assets/Fonts/#Satoshi, Segoe UI, Yu Gothic UI")
+            : new FontFamily("pack://application:,,,/Assets/Fonts/#Satoshi, Segoe UI, Microsoft YaHei UI");
         foreach (var dictionary in Application.Current.Resources.MergedDictionaries)
         {
             if (dictionary.Contains("AppFontFamily")) dictionary["AppFontFamily"] = family;
+            if (dictionary.Contains("ContentControlThemeFontFamily"))
+                dictionary["ContentControlThemeFontFamily"] = family;
         }
     }
 

@@ -7,7 +7,9 @@
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Dark"/>
                 <ui:ControlsDictionary/>
-                <ResourceDictionary Source="Localization/Strings.zh-CN.xaml"/>
+                <!-- English is the base dictionary; LocalizationService swaps
+                     in the user's language at startup. -->
+                <ResourceDictionary Source="Localization/Strings.en-US.xaml"/>
                 <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
                 <ResourceDictionary Source="Animations/ModernAnimations.xaml"/>
                 <ResourceDictionary Source="Themes/DesignTokens.xaml"/>
@@ -50,12 +52,6 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}"/>
             <Setter Property="Padding" Value="{DynamicResource CardPadding}"/>
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270"
-                                      Color="{DynamicResource CardShadowColor}" Opacity="0.14"/>
-                </Setter.Value>
-            </Setter>
         </Style>
         <Style x:Key="WorkspaceCardBorder" TargetType="Border"
                BasedOn="{StaticResource CardBorder}">
@@ -63,8 +59,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}"/>
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270"
-                                      Color="{DynamicResource CardShadowColor}" Opacity="0.1"/>
+                    <x:Null/>
                 </Setter.Value>
             </Setter>
         </Style>

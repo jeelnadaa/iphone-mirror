@@ -22,10 +22,21 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
+                    <Grid>
                     <Border x:Name="Root" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{StaticResource ButtonCornerRadius}" Padding="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="True">
+                            CornerRadius="{StaticResource ButtonCornerRadius}"
+                            SnapsToDevicePixels="True"/>
+                    <!-- Hover state layer: fades in instead of snapping colours. -->
+                    <Border x:Name="StateLayer" CornerRadius="{StaticResource ButtonCornerRadius}"
+                            Background="{DynamicResource ButtonStateLayerBrush}" Opacity="0"
+                            IsHitTestVisible="False" SnapsToDevicePixels="True"/>
+                    <!-- Press layer deepens the tint; motion never scales text. -->
+                    <Border x:Name="PressLayer" CornerRadius="{StaticResource ButtonCornerRadius}"
+                            Background="{DynamicResource ButtonStateLayerBrush}" Opacity="0"
+                            IsHitTestVisible="False" SnapsToDevicePixels="True"/>
+                    <Border BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent"
+                            Padding="{TemplateBinding Padding}">
                         <ContentPresenter x:Name="ButtonContent" RecognizesAccessKey="True"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -42,12 +53,54 @@
                             </ContentPresenter.Resources>
                         </ContentPresenter>
                     </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.12" EasingFunction="{StaticResource ModernEase}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.18" EasingFunction="{StaticResource ModernEase}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="PressLayer" Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.06"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="PressLayer" Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.2" EasingFunction="{StaticResource ModernEase}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="StateLayer" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PressLayer" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource ComboBorderHoverBrush}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
@@ -71,7 +124,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBorderBrush}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource PrimaryActionHoverBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionHoverBorderBrush}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
@@ -94,7 +146,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource DangerHoverBorderBrush}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">

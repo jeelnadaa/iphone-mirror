@@ -2,7 +2,14 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Extend the existing theme vocabulary; colors remain in Light/DarkTheme. -->
-    <FontFamily x:Key="AppFontFamily">Segoe UI, Microsoft YaHei UI</FontFamily>
+    <!-- Satoshi is embedded at build time (see scripts/fetch_satoshi_font.ps1).
+         It covers Latin text only; WPF falls back per glyph to Segoe UI and
+         Microsoft YaHei UI for symbols and CJK, and to Segoe UI entirely when
+         the font was not bundled. Keep in sync with LocalizationService. -->
+    <FontFamily x:Key="AppFontFamily">pack://application:,,,/Assets/Fonts/#Satoshi, Segoe UI, Microsoft YaHei UI</FontFamily>
+    <!-- WPF-UI styles its own controls (tooltips, menus, flyouts, text boxes)
+         from this key; keep it identical to AppFontFamily. -->
+    <FontFamily x:Key="ContentControlThemeFontFamily">pack://application:,,,/Assets/Fonts/#Satoshi, Segoe UI, Microsoft YaHei UI</FontFamily>
     <FontFamily x:Key="CodeFontFamily">Cascadia Mono, Consolas</FontFamily>
     <sys:Double x:Key="PageTitleFontSize">24</sys:Double>
     <sys:Double x:Key="DialogTitleFontSize">20</sys:Double>
@@ -49,11 +56,13 @@
     <Thickness x:Key="CompactButtonPadding">12,4</Thickness>
     <Thickness x:Key="SectionSpacing">0,16,0,0</Thickness>
     <Thickness x:Key="ControlSpacing">0,8,0,0</Thickness>
-    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="ButtonCornerRadius">12</CornerRadius>
-    <CornerRadius x:Key="CardCornerRadius">16</CornerRadius>
-    <CornerRadius x:Key="DialogCornerRadius">20</CornerRadius>
-    <CornerRadius x:Key="PopupCornerRadius">12</CornerRadius>
+    <!-- Minimal geometry: one calm radius scale (6/8/10/12) so nested
+         surfaces read as one system instead of stacked bubbles. -->
+    <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+    <CornerRadius x:Key="ButtonCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">10</CornerRadius>
+    <CornerRadius x:Key="DialogCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="PopupCornerRadius">8</CornerRadius>
     <Thickness x:Key="WindowShadowMargin">10</Thickness>
     <Thickness x:Key="WindowActionsMargin">24,20,24,0</Thickness>
 

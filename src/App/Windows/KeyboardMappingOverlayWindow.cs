@@ -268,7 +268,10 @@ internal sealed partial class KeyboardMappingOverlayWindow : Window
                     DrawPath(dc, start, owner.Project(endpoint.X, endpoint.Y), accent, scale);
                 }
                 var label = new FormattedText(KeyboardMappingKeys.Display(entry.Key), CultureInfo.CurrentUICulture,
-                    FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12 * scale, foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                    FlowDirection.LeftToRight, new Typeface(
+                        TryFindResource("AppFontFamily") as FontFamily ?? new FontFamily("Segoe UI"),
+                        FontStyles.Normal, FontWeights.Medium, FontStretches.Normal),
+                    12 * scale, foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip);
                 var width = Math.Min(ActualWidth, Math.Max(28 * scale, label.Width + 14 * scale));
                 var height = 25 * scale;
                 var rect = new Rect(Math.Clamp(start.X - width / 2, 0, Math.Max(0, ActualWidth - width)),

@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
-    <FontFamily x:Key="NavigationTextFontFamily">Segoe UI</FontFamily>
+    <FontFamily x:Key="NavigationTextFontFamily">pack://application:,,,/Assets/Fonts/#Satoshi, Segoe UI</FontFamily>
     <system:String x:Key="WindowTitle">iPhoneMirror — USB iPhone/iPad Mirroring</system:String>
     <system:String x:Key="AppSubtitle">Wired iPhone/iPad screen capture for Windows</system:String>
     <system:String x:Key="LanguageSystem">System default</system:String>
@@ -258,6 +258,8 @@
     <system:String x:Key="RenderLimitHelp">Limits Windows rendering only; it does not change source resolution or force iOS to output a fixed frame rate</system:String>
     <system:String x:Key="RenderResolutionLimit">Render resolution limit</system:String>
     <system:String x:Key="TargetFrameRate">Local rendering frame-rate limit</system:String>
+    <system:String x:Key="RenderResolutionLimitHelp">Caps the resolution this PC draws the preview at. The iPhone stream, decoding and screenshots keep the original resolution, and recordings use their own output settings. OBS Window Capture records the drawn preview, so it is affected.</system:String>
+    <system:String x:Key="TargetFrameRateHelp">Caps how often this PC redraws the preview. It does not change the iPhone stream, and recordings use their own output settings. OBS Window Capture records the drawn preview, so keep 60 for smooth gameplay streams.</system:String>
     <system:String x:Key="ActualStream">Actual AirPlay stream currently being received</system:String>
     <system:String x:Key="ActualResolution">Actual resolution</system:String>
     <system:String x:Key="ActualFrameRate">Actual frame rate</system:String>

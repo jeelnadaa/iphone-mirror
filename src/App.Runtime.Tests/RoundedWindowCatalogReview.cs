@@ -128,6 +128,12 @@ internal static partial class Program
         }
         try
         {
+            if (owner.IsVisible)
+            {
+                AdvanceDispatcher(TimeSpan.FromMilliseconds(200));
+                foreach (var offender in FindNonInterfaceFonts(owner).Take(10))
+                    failures.Add("main-window: font " + offender);
+            }
             foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
             {
                 apply(theme);
@@ -178,6 +184,8 @@ internal static partial class Program
                         if (window.AllowsTransparency && window.GetType().BaseType?.Name == "RoundedWindow")
                             AssertSelfDrawnWindowCorners(window);
                         Check(window, context + "/corners-resize");
+                        foreach (var offender in FindNonInterfaceFonts(window).Take(5))
+                            failures.Add(context + ": font " + offender);
                         SaveWindowRender(window, Path.Combine(output, theme + "-" + key + ".png"));
                     }
                     catch (Exception error) { failures.Add(context + ": " + error.GetBaseException().Message); }

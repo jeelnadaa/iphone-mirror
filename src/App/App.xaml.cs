@@ -32,6 +32,8 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        IPhoneMirror.UI.Services.AutoToolTip.Register();
+        IPhoneMirror.UI.Animations.DialogEntrance.Register();
         if (IsUiPreviewMode)
         {
             base.OnStartup(e);
@@ -196,15 +198,50 @@ public partial class App : Application
             // ContentRendered, which never fires for a hidden workspace.
             await System.Windows.Threading.Dispatcher.Yield(
                 System.Windows.Threading.DispatcherPriority.Background);
-            var release = await CheckForUpdatesAsync(manual: false);
-            if (release is not null && MainWindow is not null && !Dispatcher.HasShutdownStarted)
-                ShowUpdateWindow(release, MainWindow, UpdateSettings.AutoDownload);
+            await OfferUpdateIfNewerAsync();
         }
         catch (Exception error)
         {
             // Startup update checks are best-effort and never block mirroring.
             DiagnosticLogger.Exception("updater", "startup_check_failed", error);
         }
+        StartPeriodicUpdateChecks();
+    }
+
+    // Long streaming sessions can run for many hours, so keep checking while
+    // the app is open. Each version is offered once per session.
+    private static readonly TimeSpan PeriodicUpdateCheckInterval = TimeSpan.FromHours(6);
+    private System.Windows.Threading.DispatcherTimer? _periodicUpdateTimer;
+    private SemanticVersion? _lastOfferedUpdate;
+
+    private void StartPeriodicUpdateChecks()
+    {
+        if (_periodicUpdateTimer is not null || Dispatcher.HasShutdownStarted) return;
+        _periodicUpdateTimer = new System.Windows.Threading.DispatcherTimer(
+            System.Windows.Threading.DispatcherPriority.Background)
+        {
+            Interval = PeriodicUpdateCheckInterval,
+        };
+        _periodicUpdateTimer.Tick += async (_, _) =>
+        {
+            if (!UpdateSettings.CheckOnStartup || _updateWindow is not null) return;
+            try { await OfferUpdateIfNewerAsync(); }
+            catch (Exception error)
+            {
+                DiagnosticLogger.Exception("updater", "periodic_check_failed", error);
+            }
+        };
+        _periodicUpdateTimer.Start();
+    }
+
+    private async Task OfferUpdateIfNewerAsync()
+    {
+        var release = await CheckForUpdatesAsync(manual: false);
+        if (release is null || MainWindow is null || Dispatcher.HasShutdownStarted) return;
+        if (_lastOfferedUpdate is { } offered && release.Version <= offered) return;
+        _lastOfferedUpdate = release.Version;
+        DiagnosticLogger.Info("updater", "update_offered", ("version", release.Version.ToString()));
+        ShowUpdateWindow(release, MainWindow, UpdateSettings.AutoDownload);
     }
 
     internal async Task<ReleaseInfo?> CheckForUpdatesAsync(bool manual,

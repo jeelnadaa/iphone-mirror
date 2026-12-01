@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <!-- This WPF tool uses Win32 APIs, not WinRT projections. Avoid implicitly
@@ -40,9 +40,17 @@
     <Compile Include="..\SharedUI\Services\WpfLayoutCompatibility.cs" Link="Services\WpfLayoutCompatibility.cs" />
     <Compile Include="..\SharedUI\Services\AccessibilityAppearance.cs" Link="Services\AccessibilityAppearance.cs" />
     <Compile Include="..\SharedUI\Services\SupportedUiCultures.cs" Link="Services\SupportedUiCultures.cs" />
+    <Compile Include="..\SharedUI\Services\AutoToolTip.cs" Link="Services\AutoToolTip.cs" />
+    <!-- Satoshi (ITF Free Font License) is fetched at build time by
+         scripts/fetch_satoshi_font.ps1 and compiled into the assembly; it is
+         never committed. Without it, AppFontFamily falls back to Segoe UI. -->
+    <Resource Include="..\..\dist\fonts\Satoshi\*.otf"
+              Link="Assets\Fonts\%(Filename)%(Extension)"
+              Condition="Exists('..\..\dist\fonts\Satoshi')" />
     <Compile Include="..\SharedUI\Services\WindowWorkAreaController.cs"
              Link="Services\WindowWorkAreaController.cs" />
     <Compile Include="..\SharedUI\Animations\SurfaceMotion.cs" Link="Animations\SurfaceMotion.cs" />
+    <Compile Include="..\SharedUI\Animations\DialogEntrance.cs" Link="Animations\DialogEntrance.cs" />
     <Compile Include="..\SharedUI\Animations\ScrollBarMotion.cs" Link="Animations\ScrollBarMotion.cs" />
     <Compile Include="..\SharedUI\Animations\PageTransition.cs"
              Link="Animations\PageTransition.cs" />

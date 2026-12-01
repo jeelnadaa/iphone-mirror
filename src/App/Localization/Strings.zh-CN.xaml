@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
-    <FontFamily x:Key="NavigationTextFontFamily">Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="NavigationTextFontFamily">pack://application:,,,/Assets/Fonts/#Satoshi, Microsoft YaHei UI</FontFamily>
     <system:String x:Key="WindowTitle">iPhoneMirror — USB iPhone/iPad 投屏</system:String>
     <system:String x:Key="AppSubtitle">Windows 有线 iPhone/iPad 屏幕采集</system:String>
     <system:String x:Key="LanguageSystem">跟随系统</system:String>
@@ -258,6 +258,8 @@
     <system:String x:Key="RenderLimitHelp">只限制 Windows 本地渲染；不会改变来源分辨率，也不会强制 iOS 固定输出帧率</system:String>
     <system:String x:Key="RenderResolutionLimit">渲染分辨率上限</system:String>
     <system:String x:Key="TargetFrameRate">本地渲染帧率上限</system:String>
+    <system:String x:Key="RenderResolutionLimitHelp">限制本机绘制预览的分辨率。iPhone 视频流、解码和截图仍保持原始分辨率，录制使用其自身的输出设置。OBS 窗口捕获采集的是绘制后的预览，因此会受影响。</system:String>
+    <system:String x:Key="TargetFrameRateHelp">限制本机刷新预览的频率。不会改变 iPhone 视频流，录制使用其自身的输出设置。OBS 窗口捕获采集的是绘制后的预览，游戏直播建议保持 60。</system:String>
     <system:String x:Key="ActualStream">当前 AirPlay 接收到的实际码流</system:String>
     <system:String x:Key="ActualResolution">实际分辨率</system:String>
     <system:String x:Key="ActualFrameRate">实际帧率</system:String>

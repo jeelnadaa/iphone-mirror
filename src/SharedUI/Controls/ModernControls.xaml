@@ -77,8 +77,8 @@
         <Setter Property="Padding" Value="{DynamicResource DialogPadding}"/>
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270"
-                                  Color="{DynamicResource CardShadowColor}" Opacity="0.24"/>
+                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270"
+                                  Color="{DynamicResource CardShadowColor}" Opacity="0.14"/>
             </Setter.Value>
         </Setter>
     </Style>
@@ -97,8 +97,8 @@
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                             CornerRadius="{StaticResource DialogCornerRadius}">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270"
-                                              Color="{DynamicResource CardShadowColor}" Opacity="0.18"/>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270"
+                                              Color="{DynamicResource CardShadowColor}" Opacity="0.12"/>
                         </Border.Effect>
                         <ui:RoundedContentClip x:Name="RoundedWindowContentClip"
                             Radius="{Binding CornerRadius.TopLeft, ElementName=RoundedWindowSurface}">
@@ -742,11 +742,9 @@
                     <Border x:Name="Card" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="16" Padding="{TemplateBinding Padding}">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270"
-                                              Color="{DynamicResource CardShadowColor}" Opacity="0.14"/>
-                        </Border.Effect>
+                            CornerRadius="{StaticResource CardCornerRadius}" Padding="{TemplateBinding Padding}">
+                        <!-- Flat card: a hairline border separates surfaces; no
+                             drop shadow (cleaner, and avoids an offscreen pass). -->
                         <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -757,15 +755,6 @@
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Card" Property="Background"
                                     Value="{DynamicResource CardHoverBrush}"/>
-                            <Setter TargetName="Card" Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect BlurRadius="24" ShadowDepth="5" Direction="270"
-                                                      Color="{DynamicResource CardShadowColor}" Opacity="0.2"/>
-                                </Setter.Value>
-                            </Setter>
-                            <Setter Property="RenderTransform">
-                                <Setter.Value><TranslateTransform Y="-3"/></Setter.Value>
-                            </Setter>
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
-    <FontFamily x:Key="NavigationTextFontFamily">Yu Gothic UI</FontFamily>
+    <FontFamily x:Key="NavigationTextFontFamily">pack://application:,,,/Assets/Fonts/#Satoshi, Yu Gothic UI</FontFamily>
     <system:String x:Key="WindowTitle">iPhoneMirror — USB接続のiPhone/iPadミラーリング</system:String>
     <system:String x:Key="AppSubtitle">iPhone/iPadの画面を有線でWindowsに取り込みます</system:String>
     <system:String x:Key="LanguageSystem">システムの設定に従う</system:String>
@@ -258,6 +258,8 @@
     <system:String x:Key="RenderLimitHelp">Windows側の描画だけを制限します。ソースの解像度は変わらず、iOSに固定のフレームレートで出力させることもありません</system:String>
     <system:String x:Key="RenderResolutionLimit">描画解像度の上限</system:String>
     <system:String x:Key="TargetFrameRate">ローカル描画のフレームレート上限</system:String>
+    <system:String x:Key="RenderResolutionLimitHelp">このPCでプレビューを描画する解像度の上限です。iPhoneの映像ストリーム、デコード、スクリーンショットは元の解像度のままで、録画は録画側の出力設定に従います。OBSのウィンドウキャプチャは描画後のプレビューを取り込むため、影響を受けます。</system:String>
+    <system:String x:Key="TargetFrameRateHelp">このPCでプレビューを再描画する頻度の上限です。iPhoneの映像ストリームは変わらず、録画は録画側の出力設定に従います。OBSのウィンドウキャプチャは描画後のプレビューを取り込むため、ゲーム配信では60のままにしてください。</system:String>
     <system:String x:Key="ActualStream">現在受信しているAirPlayストリームの実際の値</system:String>
     <system:String x:Key="ActualResolution">実際の解像度</system:String>
     <system:String x:Key="ActualFrameRate">実際のフレームレート</system:String>
