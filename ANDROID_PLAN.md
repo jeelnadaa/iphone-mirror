@@ -81,9 +81,35 @@ Why this shape:
 | ADB host-protocol client | `src/App/Services/Android/AdbClient.cs` | Done, tested against a fake ADB server |
 | Video/audio socket reader (sessions, rotation, raw PCM, audio-unavailable) | `ScrcpyStreamReader.cs` | Done, tested |
 | Server launcher, pinned and hash-verified jar | `ScrcpyServer.cs`, `scripts/fetch_scrcpy_server.ps1` | Done; command line pinned by test |
-| Feed, native sink, ADB discovery | `AndroidCaptureFeed.cs`, `NativeExternalSink.cs`, `AdbLocator.cs` | Done, builds; not yet exercised on a phone |
-| **Android devices in Sources, Start/Stop, status text (5 languages)** | `DeviceViewModel`, `MainViewModel` | **Next.** About 190 device-type branch points must keep Apple driver, USB QuickTime and bridge flows away from Android devices |
-| Control (touch, keys, text, clipboard), Wi-Fi pairing | | Planned (phases C, D) |
+| Feed, native sink, ADB discovery | `AndroidCaptureFeed.cs`, `NativeExternalSink.cs`, `AdbLocator.cs` | Done; wired into the UI below |
+| Android devices in Sources, Start/Stop, status text (5 languages) | `DeviceViewModel` (`android://<serial>`, `IsAndroid`, `IsExternalSource`, `IsAppleUsb`), `MainViewModel.Android.cs` | Done, logic-tested; **not yet run with a real phone** |
+| Control (touch, keys, text, clipboard), Wi-Fi pairing | | **Next** (phases C, D) |
+
+### How Android sources fit the app
+
+- **Discovery.** `RefreshDevicesAsync` starts `RunAndroidDiscoveryAsync` once,
+  on a background task (never in UI preview mode, or with
+  `IPHONE_MIRROR_DISABLE_ANDROID=1`). It starts the ADB server if adb is
+  installed, follows `host:track-devices-l`, reads
+  `ro.build.version.release` once per serial, and publishes a snapshot that
+  each refresh merges into `Devices`. Without adb it logs the winget command
+  once and checks again every minute.
+- **Kinds.** `DeviceViewModel.IsAndroid` (UDID `android://<serial>`).
+  `IsExternalSource` (CoreDevice network or Android) is what the driver
+  status and Start routing test. `IsAppleUsb` replaces the old
+  `!IsWireless && !IsMediaCast && !IsPairedNetwork` checks for USB control.
+- **Start/Stop.** `StartAsync` and `StartBackgroundSessionAsync` send
+  external sources through `StartPairedNetworkSessionAsync`, which picks
+  `StartAndroidMirrorAsync` for Android: external native session
+  (`CreateExternalSession`, audio per the user's setting), scrcpy server via
+  `AndroidCaptureFeed`, feed stored in `ExternalCapture`, 10 s first-frame
+  wait, `Completion` stops the session on unplug. Stop disposes the feed
+  through `DeviceSessionManager.StopAndDestroyAsync`.
+- **Kept away from Apple flows.** Filter-driver inspection, USB projection
+  mode and advanced USB size, identity resolution (always `Invalid`), USB /
+  wireless / Bluetooth / automatic reverse control, DeviceHub (files, apps,
+  metadata), Explorer mapping, key mapping, power actions, binding window,
+  profile guidance and setup scans.
 
 ## Phases
 

@@ -15,6 +15,7 @@ not passed.
 | App runtime UI tests (run on their own) | Passed |
 | Window catalog review (38 window types × light/dark, corners, compositor, **font audit**) | 440 checks, 0 failures |
 | Localization verification (5 languages, App and Driver) | Passed |
+| Android sources (device factory, labels, status, Apple-flow predicates and routing contracts) | Passed (logic tests) |
 | Release packaging (Setup, ZIP, SHA-256) | Produced; version 1.9.0 and update repository verified in the binaries |
 
 ### Flaky under load
@@ -39,3 +40,8 @@ interactive suite by design.
 - NVIDIA / AMD / Intel GPU matrix; Windows 10
 - Installer: clean-VM install, upgrade from 1.8.x, uninstall
 - Auto-update end to end (needs two published releases)
+- Android over USB: phone appears in Sources, "Allow USB debugging" prompt,
+  Start shows the screen and plays audio (Android 11+), rotation, unplug
+  stops the session, independent windows/recording/OBS with an Android
+  source. ADB was not installed and no Android phone was connected on the
+  test machine.

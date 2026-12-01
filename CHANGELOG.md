@@ -18,6 +18,13 @@ every push to `main` publishes a new 1.9.x release automatically.
 - Explain the render-resolution and frame-rate limits, including their
   effect on OBS Window Capture, in all five languages.
 - Check for updates every six hours while the app is open.
+- Android mirroring over USB (preview): phones with USB debugging appear
+  under **Sources** when Android platform tools (ADB) are installed
+  (`winget install --id Google.PlatformTools`). **Start mirroring** shows the
+  screen and plays its audio (Android 11+) through the same preview,
+  independent windows, recording, streaming and OBS pipeline as iPhone.
+  The card asks you to allow USB debugging when the phone hasn't trusted
+  this computer yet. Touch, keyboard and Wi-Fi pairing come later.
 
 ### Changed
 
