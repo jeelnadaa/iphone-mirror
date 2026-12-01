@@ -81,37 +81,45 @@ void skip_scaling_list(BitReader& reader, int size) noexcept {
 
 } // namespace
 
-std::optional<VideoCodecMeta> parse_video_codec_meta(
-    std::span<const std::uint8_t> bytes) noexcept {
-    if (bytes.size() < CodecMetaSize) return std::nullopt;
-    VideoCodecMeta meta{read_u32(bytes, 0), read_u32(bytes, 4), read_u32(bytes, 8)};
-    if (meta.codec_id != CodecH264 && meta.codec_id != CodecH265 && meta.codec_id != CodecAv1)
+std::optional<std::uint32_t> parse_video_codec_id(std::span<const std::uint8_t> bytes) noexcept {
+    if (bytes.size() < CodecIdSize) return std::nullopt;
+    const auto id = read_u32(bytes, 0);
+    if (id != CodecH264 && id != CodecH265 && id != CodecAv1 && id != CodecVp8 && id != CodecVp9)
         return std::nullopt;
-    if (meta.width == 0 || meta.height == 0 || meta.width > 16384 || meta.height > 16384)
-        return std::nullopt;
-    return meta;
+    return id;
 }
 
 std::optional<std::uint32_t> parse_audio_codec_id(std::span<const std::uint8_t> bytes) noexcept {
     if (bytes.size() < 4) return std::nullopt;
     const auto id = read_u32(bytes, 0);
-    if (id != AudioRaw && id != AudioOpus && id != AudioAac) return std::nullopt;
+    if (id != AudioRaw && id != AudioOpus && id != AudioAac && id != AudioFlac) return std::nullopt;
     return id;
 }
 
-std::optional<PacketHeader> parse_packet_header(std::span<const std::uint8_t> bytes) noexcept {
+std::optional<StreamPacketHeader> parse_stream_packet_header(
+    std::span<const std::uint8_t> bytes) noexcept {
     if (bytes.size() < PacketHeaderSize) return std::nullopt;
+    if ((bytes[0] & 0x80U) != 0) {
+        const SessionPacket session{
+            .width = read_u32(bytes, 4),
+            .height = read_u32(bytes, 8),
+            .client_resized = (bytes[3] & 0x01U) != 0,
+        };
+        if (session.width == 0 || session.height == 0 ||
+            session.width > 16384 || session.height > 16384) return std::nullopt;
+        return StreamPacketHeader{.session = session};
+    }
     const auto pts_and_flags = read_u64(bytes, 0);
     const auto size = read_u32(bytes, 8);
     if (size == 0 || size > MaxPacketSize) return std::nullopt;
-    constexpr std::uint64_t ConfigFlag = 1ULL << 63U;
-    constexpr std::uint64_t KeyFrameFlag = 1ULL << 62U;
-    return PacketHeader{
+    constexpr std::uint64_t ConfigFlag = 1ULL << 62U;
+    constexpr std::uint64_t KeyFrameFlag = 1ULL << 61U;
+    return StreamPacketHeader{.media = MediaPacketHeader{
         .config = (pts_and_flags & ConfigFlag) != 0,
         .key_frame = (pts_and_flags & KeyFrameFlag) != 0,
         .pts_us = static_cast<std::int64_t>(pts_and_flags & (KeyFrameFlag - 1)),
         .size = size,
-    };
+    }};
 }
 
 std::vector<std::span<const std::uint8_t>> split_annex_b(std::span<const std::uint8_t> stream) {

@@ -1704,33 +1704,38 @@ std::vector<std::uint8_t> hex_bytes(std::string_view hex) {
 
 void test_android_scrcpy_protocol() {
     namespace android = iPhoneMirror::android;
-    const std::array<std::uint8_t, 12> meta{0x68, 0x32, 0x36, 0x34, 0, 0, 0x04, 0x38, 0, 0, 0x09, 0x24};
-    const auto parsed_meta = android::parse_video_codec_meta(meta);
-    check(parsed_meta && parsed_meta->codec_id == android::CodecH264 &&
-        parsed_meta->width == 1080 && parsed_meta->height == 2340,
-        "scrcpy video codec meta parses codec and size");
-    auto bad_meta = meta;
-    bad_meta[0] = 'x';
-    check(!android::parse_video_codec_meta(bad_meta), "scrcpy rejects unknown video codecs");
+    const std::array<std::uint8_t, 4> video_codec{0x68, 0x32, 0x36, 0x34};
+    check(android::parse_video_codec_id(video_codec) == android::CodecH264,
+        "scrcpy v5 video codec id parses");
+    const std::array<std::uint8_t, 4> unknown_codec{'x', 'y', 'z', 'w'};
+    check(!android::parse_video_codec_id(unknown_codec), "scrcpy rejects unknown video codecs");
     const std::array<std::uint8_t, 4> raw_audio{0x00, 0x72, 0x61, 0x77};
     check(android::parse_audio_codec_id(raw_audio) == android::AudioRaw,
         "scrcpy raw audio codec id parses");
 
-    // Config flag (bit 63), key-frame flag (bit 62), PTS 1234567 us, 4096-byte payload.
+    // Session packet: MSB set, client-resized flag, 1080x2340.
+    const std::array<std::uint8_t, 12> session_bytes{0x80, 0, 0, 0x01, 0, 0, 0x04, 0x38, 0, 0, 0x09, 0x24};
+    const auto session_header = android::parse_stream_packet_header(session_bytes);
+    check(session_header && session_header->session && !session_header->media &&
+        session_header->session->width == 1080 && session_header->session->height == 2340 &&
+        session_header->session->client_resized, "scrcpy v5 session packet parses size and flag");
+
+    // Media packet: key frame (bit 61), PTS 1234567 us, 4096-byte payload.
     std::array<std::uint8_t, 12> header{};
-    const std::uint64_t flags = (1ULL << 62U) | 1234567ULL;
+    const std::uint64_t flags = (1ULL << 61U) | 1234567ULL;
     for (int index = 0; index < 8; ++index)
         header[index] = static_cast<std::uint8_t>(flags >> (56 - 8 * index));
     header[10] = 0x10;
-    const auto packet = android::parse_packet_header(header);
-    check(packet && !packet->config && packet->key_frame && packet->pts_us == 1234567 &&
-        packet->size == 4096, "scrcpy packet header parses flags, PTS and size");
-    header[0] |= 0x80;
-    const auto config = android::parse_packet_header(header);
-    check(config && config->config, "scrcpy packet header parses the config flag");
+    const auto packet = android::parse_stream_packet_header(header);
+    check(packet && packet->media && !packet->session && !packet->media->config &&
+        packet->media->key_frame && packet->media->pts_us == 1234567 && packet->media->size == 4096,
+        "scrcpy v5 media header parses flags, PTS and size");
+    header[0] |= 0x40;  // config flag (bit 62)
+    const auto config = android::parse_stream_packet_header(header);
+    check(config && config->media && config->media->config, "scrcpy v5 media header parses the config flag");
     std::array<std::uint8_t, 12> oversized{};
     oversized[8] = 0xFF;
-    check(!android::parse_packet_header(oversized), "scrcpy rejects oversized packets");
+    check(!android::parse_stream_packet_header(oversized), "scrcpy rejects oversized packets");
 
     const std::array<std::uint8_t, 12> annex{0, 0, 0, 1, 0x67, 0xAA, 0, 0, 1, 0x68, 0xBB, 0xCC};
     const auto units = android::split_annex_b(annex);

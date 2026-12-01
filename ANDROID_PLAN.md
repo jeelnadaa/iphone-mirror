@@ -7,7 +7,9 @@ multi-device), plus keyboard/mouse control, over **USB (ADB)** and **Wi-Fi
 
 ## Approach
 
-Use the proven **scrcpy server** protocol (Genymobile, Apache-2.0). It's a
+Use the proven **scrcpy server** protocol (Genymobile, Apache-2.0), pinned to
+**v5.0.1**. Its framing differs from earlier versions: a 4-byte codec id, then
+per-session size packets, and media headers with a leading "media" bit. It's a
 small Java server that ADB pushes to the device and runs with `app_process`.
 It encodes the screen with the phone's hardware encoder (H.264/H.265),
 captures audio on Android 11+, and accepts input events. We only reuse the
@@ -48,8 +50,9 @@ Why this shape:
   Android SDK licence. Rather than bundling it, the app downloads the official
   Platform-Tools zip from `dl.google.com` on first Android use, verifies its
   SHA-256, and asks the user first. An adb already on `PATH` is reused.
-- **scrcpy-server.jar** is Apache-2.0. It is bundled with its NOTICE, a pinned
-  version and a SHA-256 hash.
+- **scrcpy-server** v5.0.1 is Apache-2.0. It is bundled with its NOTICE, and
+  pinned to its published SHA-256
+  (`764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536`).
 - Pushing and running the server needs **USB debugging** enabled on the
   phone. The UI walks through it: Developer options → USB debugging → Allow
   this computer.
