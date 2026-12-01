@@ -36,6 +36,13 @@ internal sealed partial class NativeCore
         if (im_external_session_push(handle.RawHandle, kind, width, height, data, (uint)length) != 0)
             throw new InvalidDataException("The native media consumer rejected the decoded frame.");
     }
+    /// <summary>Non-throwing push for compressed streams, where one rejected
+    /// access unit must not end the session.</summary>
+    internal bool TryPushExternalFrame(NativeSessionHandle handle, uint kind, uint width, uint height,
+        byte[] data, int length) =>
+        length >= 0 && length <= data.Length &&
+        im_external_session_push(handle.RawHandle, kind, width, height, data, (uint)length) == 0;
+
     internal void SetExternalActive(NativeSessionHandle handle, bool active) =>
         im_external_session_state(handle.RawHandle, active ? 1 : 0);
 }

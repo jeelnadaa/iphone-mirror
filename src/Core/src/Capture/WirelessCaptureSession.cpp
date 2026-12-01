@@ -84,7 +84,17 @@ bool WirelessCaptureSession::publish_compressed(std::uint32_t kind, std::uint32_
             return true;
         }
         // Access units before the first config packet cannot be decoded.
-        if (!compressed_decoder_) return true;
+        if (!compressed_format_) return true;
+        if (!compressed_decoder_) {
+            // Rebuild after a decode failure. scrcpy sends config packets only
+            // at session start, so the stream format must outlive the decoder.
+            auto decoder = std::make_unique<media::MediaFoundationVideoDecoder>(
+                preferences_.decoder_preference, true);
+            decoder->configure(*compressed_format_,
+                preferences_.target_fps == 0 ? 60 : preferences_.target_fps, 1);
+            compressed_decoder_ = std::move(decoder);
+            logging::write("external_h264 decoder_rebuilt");
+        }
         const auto sample = android::annex_b_to_length_prefixed(payload);
         if (sample.empty()) return false;
         constexpr std::int64_t FrameDuration = 166667;  // 60 FPS in 100 ns units
@@ -109,9 +119,9 @@ bool WirelessCaptureSession::publish_compressed(std::uint32_t kind, std::uint32_
     } catch (const std::exception& error) {
         if (++compressed_rejected_ <= 3)
             logging::write(std::format("external_h264 decode_failed error={}", error.what()));
-        // Force a fresh decoder on the next config packet.
+        // Drop this decoder; the next access unit rebuilds one from the
+        // retained format (the picture recovers at the next key frame).
         compressed_decoder_.reset();
-        compressed_format_.reset();
         return false;
     }
 }
