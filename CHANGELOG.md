@@ -3,6 +3,44 @@
 All notable changes to iPhoneMirror are documented here. The project follows
 [Semantic Versioning](https://semver.org/) for published releases.
 
+## [1.9.0] - 2026-12-02
+
+First release of this fork, built on upstream v1.8.5-pre7. From now on,
+every push to `main` publishes a new 1.9.x release automatically.
+
+### Added
+
+- Publish a tested Windows release (Setup, portable ZIP, SHA-256 list) to
+  GitHub Releases on every push to `main`, with build caches for NuGet,
+  pip, MSYS2, downloaded runtimes and the CoreDevice decoder.
+- Show a localized tooltip on every interactive control, using each
+  control's existing description where one exists.
+- Explain the render-resolution and frame-rate limits, including their
+  effect on OBS Window Capture, in all five languages.
+- Check for updates every six hours while the app is open.
+
+### Changed
+
+- Use the Satoshi interface font (embedded at build time; CJK text falls
+  back per glyph to the system font for each language).
+- Make English the base interface language.
+- Calmer visual style: one 6/8/10/12 px radius scale, flat cards, softer
+  window shadows and no hover lift.
+- Subtle motion: buttons fade a hover/press tint instead of snapping
+  colours, and dialogs fade in with a short rise. Motion follows the
+  Windows animation setting and never scales text.
+- Updates come from this repository's releases and download
+  automatically by default. Installing still asks first, because the
+  installer needs administrator approval.
+
+### Fixed
+
+- Keep USB audio correct when iOS changes the capture audio format during
+  a session, for example when a game turns on its microphone. Audio is
+  reopened in the new format instead of playing at the wrong speed or
+  going silent.
+- Stop logging every mismatched audio packet on the USB capture thread.
+
 ## [1.8.5-pre7] - 2026-11-26
 
 This is the final preview before the iPhoneMirror 1.8.5 stable release.

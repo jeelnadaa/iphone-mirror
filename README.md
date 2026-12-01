@@ -26,6 +26,31 @@
 ![iPhoneMirror showing USB and AirPlay mirroring, device management, and an independent preview](docs/images/user-guide/mirroring-demo-20261125.png)
 <p align="center"><sub>USB and AirPlay mirroring, device management, and an independent preview in iPhoneMirror.</sub></p>
 
+> [!NOTE]
+> **This is the [jeelnadaa/iphone-mirror](https://github.com/jeelnadaa/iphone-mirror) fork**
+> of [RayrenSX/iPhoneMirror](https://github.com/RayrenSX/iPhoneMirror), tuned for gaming
+> streamers. It uses the Satoshi interface font, shows a tooltip on every control, has a
+> calmer UI and fixes game audio when an in-game microphone is turned on. Every push to
+> `main` publishes a tested release, and installed copies update themselves from this
+> repository.
+>
+> **[Download the latest release](https://github.com/jeelnadaa/iphone-mirror/releases/latest)**:
+> pick `iPhoneMirror-Setup-v…-x64.exe`.
+>
+> **Quick start**
+> 1. Download and run the Setup file. If SmartScreen warns you, see
+>    [Troubleshooting](TROUBLESHOOTING.md).
+> 2. Connect your iPhone with a USB **data** cable and unlock it.
+> 3. Tap **Trust This Computer** on the phone if it asks.
+> 4. Follow the first-run wizard. It installs the USB drivers when needed.
+> 5. Select your device under **Sources** and click **Start mirroring**.
+> 6. Open an independent window and add it to OBS. See [OBS setup](OBS_SETUP.md).
+> 7. Start streaming.
+>
+> Developer docs: [Build](BUILD.md) · [Audit](AUDIT.md) ·
+> [Implementation status](IMPLEMENTATION.md) · [Test report](TEST_REPORT.md) ·
+> [Performance](PERFORMANCE.md). The upstream README follows below.
+
 iPhoneMirror is an open-source iPhone / iPad mirroring tool for Windows. Connect over USB or local-network AirPlay to bring video and system audio to your computer, then add mouse and keyboard control, independent windows, recording, or streaming as needed. Mirroring media is processed locally, with no cloud relay.
 
 ## Community
