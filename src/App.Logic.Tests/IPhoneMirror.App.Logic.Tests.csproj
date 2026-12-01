@@ -38,6 +38,8 @@
     <Compile Include="..\App\Services\AppProxyPolicy.cs" Link="AppProxyPolicy.cs" />
     <Compile Include="..\App\Services\MediaHttpProxyBridge.cs" Link="MediaHttpProxyBridge.cs" />
     <Compile Include="UpdaterHandoffTests.cs" />
+    <Compile Include="AndroidAdbTests.cs" />
+    <Compile Include="..\App\Services\Android\AdbClient.cs" Link="Services\Android\AdbClient.cs" />
     <Compile Include="..\App\Services\AppleDisplayCatalog.cs" Link="AppleDisplayCatalog.cs" />
     <Compile Include="..\App\Services\DeviceAppearance.cs" Link="DeviceAppearance.cs" />
     <Compile Include="..\App\Services\DeviceAppearanceCache.cs" Link="DeviceAppearanceCache.cs" />
