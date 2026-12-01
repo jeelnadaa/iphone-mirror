@@ -1341,6 +1341,10 @@ void CaptureSession::run(std::stop_token stop_token) noexcept {
     std::atomic_bool native_airplay_active{};
     std::atomic_bool native_orientation_failed{};
     bool audio_initialization_disabled{};
+    // Format the current renderer (or the failed initialization attempt) was
+    // opened with. A different format reopens the endpoint stream.
+    std::optional<coremedia::AudioStreamBasicDescription> audio_renderer_format;
+    std::uint64_t audio_format_changes{};
     std::vector<std::uint8_t> read_buffer(1024U * 1024U);
     bool shutdown_done{};
     detail::VideoWorkerFailure video_worker_failure;
@@ -2680,7 +2684,30 @@ void CaptureSession::run(std::stop_token stop_token) noexcept {
                         audio_format = &*protocol.audio_format();
                     }
                     if (audio_format && audio_format->audio) {
+                        // Declared before the lock so a retired renderer's
+                        // audio thread is joined after audio_mutex_ is released.
+                        std::unique_ptr<audio::WasapiRenderer> retired_renderer;
                         std::scoped_lock lock(audio_mutex_);
+                        if (audio_renderer_format && !audio::detail::same_pcm_layout(
+                                *audio_renderer_format, *audio_format->audio)) {
+                            // iOS may switch the capture format mid-session, e.g.
+                            // when a game enables its microphone. Feeding the old
+                            // endpoint stream would play at the wrong rate or drop
+                            // every packet as malformed.
+                            ++audio_format_changes;
+                            logging::write(std::format(
+                                "wasapi source_format_changed n={} from_rate={} from_channels={} "
+                                "from_bits={} to_rate={} to_channels={} to_bits={} action=reopen",
+                                audio_format_changes, audio_renderer_format->sample_rate,
+                                audio_renderer_format->channels_per_frame,
+                                audio_renderer_format->bits_per_channel,
+                                audio_format->audio->sample_rate,
+                                audio_format->audio->channels_per_frame,
+                                audio_format->audio->bits_per_channel));
+                            retired_renderer = std::move(audio_renderer_);
+                            audio_renderer_format.reset();
+                            audio_initialization_disabled = false;
+                        }
                         const auto layout = audio::detail::checked_wasapi_buffer_layout(
                             *audio_format->audio);
                         if (layout && !sample.sample_data.empty()) {
@@ -2699,6 +2726,7 @@ void CaptureSession::run(std::stop_token stop_token) noexcept {
                                 audio_output_queue_.pop_front();
                         }
                         if (!audio_initialization_disabled && !audio_renderer_) {
+                            audio_renderer_format = *audio_format->audio;
                             try {
                                 audio_renderer_ = std::make_unique<audio::WasapiRenderer>(
                                     *audio_format->audio,

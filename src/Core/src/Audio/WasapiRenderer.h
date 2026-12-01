@@ -35,6 +35,14 @@ struct WasapiEnqueuePlan {
 [[nodiscard]] std::optional<WasapiBufferLayout> checked_wasapi_buffer_layout(
     const coremedia::AudioStreamBasicDescription& format,
     std::size_t minimum_capacity_frames = 0) noexcept;
+// True when two descriptions produce byte-identical interleaved PCM frames, so
+// a renderer opened for one can keep consuming packets of the other. iOS can
+// change the capture audio format mid-session (for example when a game opens
+// the microphone and switches to a voice-processing audio session); any change
+// here requires a new endpoint stream instead of reinterpreting the bytes.
+[[nodiscard]] bool same_pcm_layout(
+    const coremedia::AudioStreamBasicDescription& left,
+    const coremedia::AudioStreamBasicDescription& right) noexcept;
 [[nodiscard]] WasapiQueueThresholds wasapi_queue_thresholds(
     std::size_t maximum_packet_frames, std::size_t capacity_frames,
     std::size_t endpoint_buffer_frames = 0,
@@ -113,6 +121,7 @@ private:
     std::atomic_uint64_t dropped_frames_{};
     std::atomic_uint64_t underruns_{};
     std::atomic_uint64_t queue_catchups_{};
+    std::atomic_uint64_t malformed_packets_{};
     std::atomic_uint32_t preview_delay_ms_{};
     std::atomic_bool playback_enabled_{true};
     // Linear gain encoded as 0..10000 to keep the real-time sample loop free

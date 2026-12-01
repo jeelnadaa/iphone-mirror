@@ -93,6 +93,16 @@ std::optional<WasapiBufferLayout> checked_wasapi_buffer_layout(
     };
 }
 
+bool same_pcm_layout(const coremedia::AudioStreamBasicDescription& left,
+    const coremedia::AudioStreamBasicDescription& right) noexcept {
+    return left.sample_rate == right.sample_rate &&
+        left.format_id == right.format_id &&
+        left.format_flags == right.format_flags &&
+        left.bytes_per_frame == right.bytes_per_frame &&
+        left.channels_per_frame == right.channels_per_frame &&
+        left.bits_per_channel == right.bits_per_channel;
+}
+
 WasapiQueueThresholds wasapi_queue_thresholds(
     std::size_t maximum_packet_frames, std::size_t capacity_frames,
     std::size_t endpoint_buffer_frames, std::size_t base_startup_frames,
@@ -237,8 +247,14 @@ void WasapiRenderer::stop() noexcept {
 void WasapiRenderer::enqueue(std::span<const std::uint8_t> pcm) {
     if (pcm.empty()) return;
     if (pcm.size() % block_align_ != 0) {
-        logging::write(std::format("wasapi drop malformed_bytes={} block_align={}",
-            pcm.size(), block_align_));
+        // This runs on the USB producer thread. Log the first few occurrences
+        // and then sparsely so a persistent mismatch cannot flood the log.
+        const auto count = malformed_packets_.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (count <= 3 || count % 500 == 0) {
+            logging::write(std::format(
+                "wasapi drop malformed_bytes={} block_align={} malformed_total={}",
+                pcm.size(), block_align_, count));
+        }
         return;
     }
 

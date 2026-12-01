@@ -2283,6 +2283,19 @@ void test_capture_media_safety_helpers() {
         "WASAPI validates PCM before computing its bounded ring layout");
     const auto audio_capacity = audio_layout ? audio_layout->capacity_frames : 0;
 
+    auto voice_format = audio_format;
+    voice_format.sample_rate = 24000;
+    auto mono_format = audio_format;
+    mono_format.channels_per_frame = 1;
+    mono_format.bytes_per_frame = 2;
+    mono_format.bytes_per_packet = 2;
+    auto same_format = audio_format;
+    same_format.reserved = 7;
+    check(iPhoneMirror::audio::detail::same_pcm_layout(audio_format, same_format) &&
+        !iPhoneMirror::audio::detail::same_pcm_layout(audio_format, voice_format) &&
+        !iPhoneMirror::audio::detail::same_pcm_layout(audio_format, mono_format),
+        "WASAPI reopens its endpoint when iOS changes the capture PCM layout");
+
     const auto network_audio_layout =
         iPhoneMirror::audio::detail::checked_wasapi_buffer_layout(
             audio_format, 24000);
