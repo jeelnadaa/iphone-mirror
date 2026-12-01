@@ -21,7 +21,7 @@ internal sealed record ReleaseInfo(
     ReleaseAsset? ZipAsset,
     ReleaseAsset? ChecksumAsset)
 {
-    internal Uri ReleaseUrl { get; init; } = new($"https://github.com/RayrenSX/iPhoneMirror/releases/tag/{TagName}");
+    internal Uri ReleaseUrl { get; init; } = UpdateSource.ReleaseTagPage(TagName);
     internal IReadOnlyDictionary<string, string> LocalizedNotes { get; init; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
     internal ReleaseAsset? UxPlayAsset { get; init; }
@@ -87,8 +87,9 @@ internal static class ReleaseParser
                 LocalizedNotes = translatedNotes,
                 UxPlayAsset = assets.FirstOrDefault(asset =>
                     asset.Name == $"iPhoneMirror-UxPlay-{tag}-win-x64.zip" &&
-                    asset.DownloadUri.AbsoluteUri ==
-                        $"https://github.com/RayrenSX/iPhoneMirror/releases/download/{tag}/{asset.Name}"),
+                    IsTrustedGitHubAssetUri(asset.DownloadUri) &&
+                    asset.DownloadUri.AbsolutePath.EndsWith(
+                        $"/releases/download/{tag}/{asset.Name}", StringComparison.Ordinal)),
             };
             if (Uri.TryCreate(GetOptionalString(element, "html_url"), UriKind.Absolute,
                     out var releaseUrl) && IsTrustedReleasePageUri(releaseUrl))
@@ -189,15 +190,12 @@ internal static class ReleaseParser
         uri.IsAbsoluteUri &&
         uri.Scheme == Uri.UriSchemeHttps &&
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
-        uri.AbsolutePath.StartsWith(
-            "/RayrenSX/iPhoneMirror/releases/download/",
-            StringComparison.OrdinalIgnoreCase);
+        UpdateSource.IsTrustedPath(uri.AbsolutePath, "releases/download/");
 
     private static bool IsTrustedReleasePageUri(Uri uri) =>
         uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps &&
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
-        uri.AbsolutePath.StartsWith("/RayrenSX/iPhoneMirror/releases/tag/",
-            StringComparison.OrdinalIgnoreCase);
+        UpdateSource.IsTrustedPath(uri.AbsolutePath, "releases/tag/");
 
     private static string? NormalizeSha256(string? digest)
     {

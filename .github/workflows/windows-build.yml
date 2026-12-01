@@ -5,8 +5,8 @@ run-name: >-
       || format('Windows x64: verify localization, build, test and publish | {0} | {1}', github.event_name, github.ref_name) }}
 
 on:
-  push:
-    branches: [main]
+  # Pushes to main are built, tested and released by continuous-release.yml;
+  # this workflow validates pull requests and manual runs.
   pull_request:
   workflow_dispatch:
     inputs:

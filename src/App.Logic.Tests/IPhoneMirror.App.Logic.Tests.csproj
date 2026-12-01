@@ -125,6 +125,7 @@
     <Compile Include="..\App\Services\PendingRecordingStore.cs" Link="PendingRecordingStore.cs" />
     <Compile Include="..\App\Updater\SemanticVersion.cs" Link="Updater\SemanticVersion.cs" />
     <Compile Include="..\App\Updater\ReleaseParser.cs" Link="Updater\ReleaseParser.cs" />
+    <Compile Include="..\App\Updater\UpdateSource.cs" Link="Updater\UpdateSource.cs" />
     <Compile Include="..\App\Updater\UpdateSettingsStore.cs" Link="Updater\UpdateSettingsStore.cs" />
     <Compile Include="..\App\Services\PreviewToolbarSettings.cs" Link="PreviewToolbarSettings.cs" />
     <Compile Include="..\App\Updater\GitHubReleaseClient.cs" Link="Updater\GitHubReleaseClient.cs" />

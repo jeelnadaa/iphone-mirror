@@ -142,10 +142,8 @@ internal sealed class GitHubReleaseClient : IDisposable
     private const int MaximumRankedRoutes = 4;
     private static readonly (string Name, Uri Uri)[] ReleaseEndpoints =
     [
-        ("github-api", new Uri(
-            "https://api.github.com/repos/RayrenSX/iPhoneMirror/releases?per_page=20")),
-        ("github-raw", new Uri(
-            "https://raw.githubusercontent.com/RayrenSX/iPhoneMirror/main/updates/releases.json")),
+        ("github-api", UpdateSource.ReleasesApi),
+        ("github-raw", UpdateSource.ReleaseManifest),
     ];
     // MoreTools snapshot from 2026-08-15, excluding private nodes at their
     // operators' request. The trusted GitHub URL is appended separately.

@@ -54,7 +54,9 @@ internal sealed class UpdateSettings
     public Dictionary<string, DeviceVideoPreferences> DeviceVideoPreferences { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public KeyboardMappingSettings KeyboardMapping { get; set; } = new();
     public bool CheckOnStartup { get; set; } = true;
-    public bool AutoDownload { get; set; }
+    // New installs download verified updates automatically; installing still
+    // asks first because the installer needs administrator approval.
+    public bool AutoDownload { get; set; } = true;
     public bool AllowMirrorFallback { get; set; } = true;
     public bool NotifyStableReleases { get; set; } = true;
     public bool NotifyPrereleaseReleases { get; set; } = true;

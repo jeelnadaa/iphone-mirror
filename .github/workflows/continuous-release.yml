@@ -1,0 +1,183 @@
+name: Continuous release
+
+# Every push to main produces a new, versioned, tested Windows release on
+# GitHub Releases. Installed apps find it through the built-in updater.
+#
+#   version = <release-version.txt major.minor>.<workflow run number>
+#
+# Docs-only pushes do not create a release. Curated releases with translated
+# notes can still be published by pushing a v* tag (release.yml).
+
+run-name: Continuous release for ${{ github.sha }}
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: continuous-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, test and publish Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          $base = (Get-Content -Raw release-version.txt).Trim()
+          if ($base -notmatch '^\d+\.\d+$') { throw "release-version.txt must contain <major>.<minor>, found '$base'." }
+          $version = "$base.$env:RUN_NUMBER"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $version"
+
+      - name: Verify all App and Driver localization dictionaries
+        shell: pwsh
+        run: ./scripts/verify_localization.ps1
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Set up Python for USB touch bridge
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/usb-bridge-recipe/requirements.txt
+
+      - name: Cache USB bridge Python environment
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work/usb-touch-bridge-python
+          key: bridge-venv-${{ runner.os }}-py313-${{ hashFiles('scripts/usb-bridge-recipe/**', 'tests/requirements.txt') }}
+
+      - name: Cache downloaded runtimes, DDI and font
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            work/dependencies
+            tools/ddi
+            dist/fonts
+          key: downloads-${{ runner.os }}-${{ hashFiles('scripts/ffmpeg-runtime-manifest.psd1', 'config/uxplay-component.json', 'config/ddi-bundles.json', 'scripts/fetch_satoshi_font.ps1') }}
+          restore-keys: downloads-${{ runner.os }}-
+
+      - name: Set up MSYS2 UCRT64 for UxPlay and the CoreDevice decoder
+        id: msys2
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        with:
+          msystem: UCRT64
+          update: false
+          cache: true
+          install: >-
+            make
+            patch
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gstreamer
+            mingw-w64-ucrt-x86_64-gst-plugins-base
+            mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad
+            mingw-w64-ucrt-x86_64-gst-libav
+            mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-openssl
+
+      # Compiling the patched FFmpeg decoder is the slowest step. Its output
+      # only changes when the decoder scripts or patches change.
+      - name: Cache CoreDevice decoder
+        id: decoder-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            dist/CoreDevice
+            work/coredevice-build-tools/ffmpeg.tar.xz
+          key: coredevice-decoder-${{ runner.os }}-${{ hashFiles('scripts/build_coredevice_decoder.ps1', 'scripts/build_coredevice_decoder.sh', 'scripts/patch_coredevice_ffmpeg.py', 'third_party/rplayhub/**') }}
+
+      - name: Build CoreDevice decoder
+        if: steps.decoder-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        run: ./scripts/build_coredevice_decoder.ps1 -MsysRoot $env:MSYS2_ROOT
+
+      - name: Build and test
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+          IPHONE_MIRROR_MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          # Installed builds look for updates in the repository that built them.
+          IPHONE_MIRROR_UPDATE_REPOSITORY: ${{ github.repository }}
+        run: ./build.ps1 -Configuration Release -Version $env:RELEASE_VERSION
+
+      - name: Package Setup, portable ZIP, checksums and SBOM
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          ./scripts/package_release.ps1
+          -Version $env:RELEASE_VERSION
+          -SkipBuild
+          -GenerateSbom
+          -RequireCoreDeviceDecoder
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $assets = @(Get-ChildItem outputs/releases -File | ForEach-Object FullName)
+          if ($assets.Count -eq 0) { throw 'No release assets were produced.' }
+          $previous = gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName' 2>$null
+          $notes = @(
+            "Automated build of ``$env:GITHUB_SHA``.",
+            '',
+            'Install with **iPhoneMirror-Setup** (recommended) or extract the portable ZIP and run `iPhoneMirror.exe`.',
+            'Existing installations offer this update automatically. Verify downloads with the SHA-256 list.',
+            '',
+            '> Not commercially code-signed: Windows SmartScreen may show an unknown-publisher warning.'
+          ) -join "`n"
+          $arguments = @('release', 'create', $env:TAG) + $assets + @(
+            '--title', "iPhoneMirror $env:VERSION",
+            '--notes', $notes,
+            '--generate-notes',
+            '--target', $env:GITHUB_SHA,
+            '--latest')
+          if ($previous) { $arguments += @('--notes-start-tag', $previous) }
+          gh @arguments
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed: $LASTEXITCODE" }
+          "Published [$env:TAG](https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG)" >> $env:GITHUB_STEP_SUMMARY

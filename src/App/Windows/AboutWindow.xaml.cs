@@ -559,7 +559,7 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
         Open(File.Exists(path) ? path :
             LocalizationService.EffectiveCulture.Name == LocalizationService.TraditionalChineseTaiwan
                 ? "https://github.com/RayrenSX/iPhoneMirror/blob/main/CHANGELOG.zh-TW.md"
-                : "https://github.com/RayrenSX/iPhoneMirror/releases");
+                : UpdateSource.ReleasesPage.AbsoluteUri);
     }
 
     private void OnLicenseClick(object sender, RoutedEventArgs e)
