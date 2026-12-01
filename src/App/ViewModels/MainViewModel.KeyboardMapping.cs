@@ -30,7 +30,8 @@ internal sealed partial class MainViewModel
     internal string GetMappingTargetStatus()
     {
         if (_disposed || SelectedDevice is null) return "MappingNoDevice";
-        if (SelectedDevice.IsMediaCast && !SelectedDevice.IsWireless) return "MappingUnsupportedDevice";
+        if (SelectedDevice.IsMediaCast && !SelectedDevice.IsWireless || SelectedDevice.IsAndroid)
+            return "MappingUnsupportedDevice";
         if (IsBluetoothControlTarget(SelectedDevice.Udid)) return "MappingBluetoothUnsupported";
         var control = SelectedControl;
         if (control is { Starting: true } or { Stopping: true }) return "MappingConnecting";

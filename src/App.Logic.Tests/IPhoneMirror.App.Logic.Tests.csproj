@@ -39,6 +39,7 @@
     <Compile Include="..\App\Services\MediaHttpProxyBridge.cs" Link="MediaHttpProxyBridge.cs" />
     <Compile Include="UpdaterHandoffTests.cs" />
     <Compile Include="AndroidAdbTests.cs" />
+    <Compile Include="AndroidSourceTests.cs" />
     <Compile Include="..\App\Services\Android\AdbClient.cs" Link="Services\Android\AdbClient.cs" />
     <Compile Include="..\App\Services\Android\ScrcpyStreamReader.cs" Link="Services\Android\ScrcpyStreamReader.cs" />
     <Compile Include="..\App\Services\Android\ScrcpyServer.cs" Link="Services\Android\ScrcpyServer.cs" />

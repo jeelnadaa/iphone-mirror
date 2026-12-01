@@ -20,6 +20,7 @@ internal sealed partial class MainViewModel
 
     private string PhysicalDeviceCardKey(string udid)
     {
+        if (DeviceViewModel.IsAndroidUdid(udid)) return "source:" + udid.ToLowerInvariant();
         var wireless = DeviceViewModel.IsWirelessUdid(udid);
         var profile = _reverseBindings.FindByIdentity(wireless ? DeviceIdentityType.AirPlay : DeviceIdentityType.Wired, udid);
         if (profile?.WiredIdentity is { } wired)

@@ -1573,7 +1573,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             ShowReverseControlStatus(ControlStatusMode.Usb, udid, window);
             var device = _viewModel.Devices.FirstOrDefault(candidate =>
                 DeviceViewModel.UdidEquals(candidate.Udid, udid));
-            if (device is null || device.IsMediaCast) return;
+            if (device is null || device.IsMediaCast || device.IsAndroid) return;
             if (_viewModel.IsUsbControlTarget(udid))
             {
                 await _viewModel.ToggleWiredControlAsync(udid);
@@ -7286,7 +7286,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if ((Application.Current as App)?.LaunchOptions.Enabled == true ||
             _compactLaunchGate.CurrentCount == 0)
             return;
-        if (device.IsMediaCast || string.IsNullOrWhiteSpace(device.Udid) ||
+        if (device.IsMediaCast || device.IsAndroid || string.IsNullOrWhiteSpace(device.Udid) ||
             !_deviceProfileGuidanceShown.Add(device.Udid)) return;
 
         var identityType = device.IsWireless

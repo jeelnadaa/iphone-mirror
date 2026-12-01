@@ -81,7 +81,10 @@ internal sealed partial class MainViewModel
         if (_disposed || state.AutoControlAttempted || state.IsStopping || !state.HasSession ||
             status.State != CaptureState.Streaming) return;
         var mode = SelectedMirroringAutoControlMode.Mode;
-        if (mode == ReverseControlMode.None || SetupActive || !AutomationHumanAllowed(state.Udid)) return;
+        // Android control (scrcpy control socket) is a later phase; never
+        // start Apple bridge or Bluetooth control for an Android source.
+        if (mode == ReverseControlMode.None || SetupActive || !AutomationHumanAllowed(state.Udid) ||
+            DeviceViewModel.IsAndroidUdid(state.Udid)) return;
         if (HasActiveMirroringControl(state.Udid))
         {
             // Keep a manually established route under the user's control.

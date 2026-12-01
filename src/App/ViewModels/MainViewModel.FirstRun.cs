@@ -69,14 +69,14 @@ internal sealed partial class MainViewModel
             var native = await Task.Run(() => wireless ? _core.GetWirelessDevices() : _core.GetDevices(true));
             token.ThrowIfCancellationRequested();
             var found = native.Select(DeviceViewModel.FromNative).Where(d => !d.IsMediaCast).ToArray();
-            foreach (var old in Devices.Where(d => d.IsWireless == wireless && !d.IsMediaCast).ToArray())
+            foreach (var old in Devices.Where(d => d.IsWireless == wireless && !d.IsMediaCast && !d.IsAndroid).ToArray())
                 if (!found.Any(d => DeviceViewModel.UdidEquals(d.Udid, old.Udid))) Devices.Remove(old);
             foreach (var device in found)
             {
                 var existing = Devices.FirstOrDefault(d => DeviceViewModel.UdidEquals(d.Udid, device.Udid));
                 if (existing is null) Devices.Add(device); else existing.UpdateFrom(device);
             }
-            return Devices.Where(d => d.IsWireless == wireless && !d.IsMediaCast).ToArray();
+            return Devices.Where(d => d.IsWireless == wireless && !d.IsMediaCast && !d.IsAndroid).ToArray();
         }
         finally { _coreGate.Release(); }
     }

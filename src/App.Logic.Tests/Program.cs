@@ -3944,6 +3944,7 @@ finally
 
 await UpdaterHandoffTests.RunAsync();
 await AndroidAdbTests.RunAsync();
+AndroidSourceTests.Run(sourceDirectory);
 var zipUpdateTestRoot = Path.Combine(Path.GetTempPath(),
     $"iphone-mirror-zip-update-{Guid.NewGuid():N}");
 var zipUpdatePreviousDelayedExit = Environment.GetEnvironmentVariable(

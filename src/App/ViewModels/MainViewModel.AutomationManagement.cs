@@ -9,6 +9,8 @@ internal sealed partial class MainViewModel
     internal async Task StartAutomationControlAsync(string source, bool wireless, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
+        if (Models.DeviceViewModel.IsAndroidUdid(source))
+            throw new Services.Automation.AutomationException("DEVICE_CONTROL_UNSUPPORTED", "Android control is not available yet.");
         if (!AutomationControlStartup.Add(source)) throw new InvalidOperationException("Control preparation already active.");
         Task? startup = null;
         try

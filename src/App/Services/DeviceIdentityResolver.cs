@@ -58,6 +58,9 @@ internal sealed class DeviceIdentityResolver(DeviceBindingManager bindings)
         // so reverse control can target the paired wired Apple UDID.
         if (device is null || string.IsNullOrWhiteSpace(device.Udid))
             return new(null, DeviceIdentityType.Wired, string.Empty, DeviceIdentityResolutionState.Invalid);
+        // Android devices have no Apple identity or binding profile.
+        if (device.IsAndroid)
+            return new(null, DeviceIdentityType.Wired, device.Udid, DeviceIdentityResolutionState.Invalid);
         var type = device.IsWireless ? DeviceIdentityType.AirPlay : DeviceIdentityType.Wired;
         var profile = bindings.FindByIdentity(type, device.Udid);
         return new(profile, type, device.Udid,

@@ -599,7 +599,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     private bool CanEnableBluetoothControlFor(string? deviceUdid) =>
         !_bluetoothControlEnabled && !_bluetoothControlStarting &&
         !_bluetoothControlStopping && !IsBusy && !IsDeviceControlBusy(deviceUdid) &&
-        !string.IsNullOrWhiteSpace(deviceUdid) &&
+        !string.IsNullOrWhiteSpace(deviceUdid) && !DeviceViewModel.IsAndroidUdid(deviceUdid) &&
         _sessions.TryGet(deviceUdid, out var session) && IsSessionPresentable(session);
 
     private bool CanEnableUsbControlFor(DeviceViewModel? device) =>
@@ -613,13 +613,13 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
 
     private bool IsControlDeviceAvailable(DeviceViewModel? device) =>
         !_disposed && device is not null && !string.IsNullOrWhiteSpace(device.Udid) &&
-        !device.IsMediaCast && device.State != ConnectionState.Disconnected && Devices.Contains(device);
+        !device.IsMediaCast && !device.IsAndroid && device.State != ConnectionState.Disconnected &&
+        Devices.Contains(device);
 
     // AirPlay supplies the picture, but direct touch always goes through a
     // physically connected and trusted Apple USB device.
     private bool HasWiredUsbControlDevice => Devices.Any(device =>
-        !device.IsWireless && !device.IsMediaCast && !device.IsPairedNetwork &&
-        device.State != ConnectionState.UsbPresentNoMux);
+        device.IsAppleUsb && device.State != ConnectionState.UsbPresentNoMux);
 
     private string? GetUsbControlBinding(string mirrorUdid)
     {
@@ -861,6 +861,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     public bool IsWirelessSelected => SelectedDevice?.IsWireless == true;
     public bool IsMediaCasting => _isMediaCasting;
     public bool IsMediaCastSelected => SelectedDevice?.IsMediaCast == true;
+    public bool IsAndroidSelected => SelectedDevice?.IsAndroid == true;
     public Visibility WiredVideoLimitSettingsVisibility => IsWirelessSelected || IsMediaCastSelected
         ? Visibility.Collapsed : Visibility.Visible;
     public Visibility VideoSettingsVisibility => SelectedDevice is not null &&
@@ -872,10 +873,10 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     public Visibility WirelessBottomSettingsVisibility => IsWirelessSelected || IsMediaCastSelected
         ? Visibility.Collapsed : Visibility.Visible;
     public Visibility UsbProjectionSettingsVisibility => SelectedDevice is not null &&
-        !IsWirelessSelected && !IsMediaCastSelected && !IsBusy && !HasCaptureSession
+        !IsWirelessSelected && !IsMediaCastSelected && !IsAndroidSelected && !IsBusy && !HasCaptureSession
         ? Visibility.Visible : Visibility.Collapsed;
     public Visibility AdvancedSettingsVisibility => IsAdvancedMode && !IsWirelessSelected &&
-        !IsMediaCastSelected &&
+        !IsMediaCastSelected && !IsAndroidSelected &&
         CurrentUsbProjectionMode == UsbProjectionMode.AirPlay
         ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1231,7 +1232,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
         set
         {
             var device = SelectedDevice;
-            if (value is null || device is null || device.IsWireless ||
+            if (value is null || device is null || device.IsWireless || device.IsAndroid ||
                 IsSettingsInteractionBlocked) return;
             var state = GetOrCreateDeviceState(device);
             if (state.UsbProjectionMode == value.Mode) return;
@@ -1260,7 +1261,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     }
 
     public bool CanChangeUsbProjectionMode => SelectedDevice is not null &&
-        !IsWirelessSelected && !IsMediaCastSelected && !IsSettingsInteractionBlocked &&
+        !IsWirelessSelected && !IsMediaCastSelected && !IsAndroidSelected && !IsSettingsInteractionBlocked &&
         CurrentDeviceSession?.ExternalCapture is null;
 
     private DecoderPreference CurrentDecoderPreference =>
@@ -2579,7 +2580,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     internal bool IsWirelessControlTarget(string? udid) => FindControl(udid)?.WirelessEnabled == true;
 
     internal string? GetAutomaticUsbControlDeviceId() => Devices
-        .FirstOrDefault(device => !device.IsWireless && !device.IsMediaCast && !device.IsPairedNetwork)?.Udid;
+        .FirstOrDefault(device => device.IsAppleUsb)?.Udid;
 
     internal string? ResolveAppleUdid(string mirrorDeviceId) =>
         _identityResolver.Resolve(Devices.FirstOrDefault(d =>
@@ -4204,7 +4205,8 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
                         .Select(control => control.AppleUdid ?? ""))
                     .Concat(_sessions.Values.Where(session => session.HasSession || session.IsStarting || session.IsStopping)
                         .Select(session => ResolveAppleUdid(session.Udid) ?? session.Udid)
-                        .Where(udid => !DeviceViewModel.IsWirelessUdid(udid) && !DeviceViewModel.IsMediaCastUdid(udid)));
+                        .Where(udid => !DeviceViewModel.IsWirelessUdid(udid) && !DeviceViewModel.IsMediaCastUdid(udid) &&
+                            !DeviceViewModel.IsAndroidUdid(udid)));
                 foreach (var online in _pairedDeviceDiscovery.SnapshotAndRefresh(excluded, _shutdownCancellation.Token))
                     if (!devices.Any(device => PairedDeviceDiscovery.Key(device.Udid) == PairedDeviceDiscovery.Key(online.Udid)))
                         devices.Add(DeviceViewModel.FromPairedNetwork(online,
@@ -4217,6 +4219,12 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
                         FindControl(known.Udid) is { } control &&
                         (control.Starting || control.Stopping || control.WirelessEnabled && control.WirelessConnected))
                         devices.Add(known);
+                // Android phones reported by ADB (background discovery; empty
+                // until ADB is available). They share Sources with Apple devices.
+                EnsureAndroidDiscoveryStarted();
+                foreach (var android in AndroidDeviceSnapshot())
+                    if (!devices.Any(device => DeviceViewModel.UdidEquals(device.Udid, android.Udid)))
+                        devices.Add(android);
             }
             foreach (var known in Devices.Where(device => device.IsWireless).ToArray())
             {
@@ -4273,8 +4281,9 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
             await RefreshActiveSessionStatusAsync();
             await PollBackgroundSessionErrorsAsync(coreGateHeld: true);
 
-            var wiredCount = devices.Count(device => !device.IsWireless && !device.IsPairedNetwork);
-            var wirelessCount = devices.Count - wiredCount;
+            var wiredCount = devices.Count(device => device.IsAppleUsb);
+            var androidCount = devices.Count(device => device.IsAndroid);
+            var wirelessCount = devices.Count - wiredCount - androidCount;
             var inventorySignature = string.Join('|',
                 devices.OrderBy(device => device.Udid, StringComparer.OrdinalIgnoreCase)
                     .Select(device => AppLog.Device(device.Udid)));
@@ -4287,7 +4296,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
                     ("id", refreshId), ("trigger", trigger),
                     ("elapsed_ms", refreshElapsed.ElapsedMilliseconds),
                     ("changed", inventoryChanged), ("discovered", devices.Count),
-                    ("wired", wiredCount), ("wireless", wirelessCount),
+                    ("wired", wiredCount), ("wireless", wirelessCount), ("android", androidCount),
                     ("visible", DeviceCards.Count),
                     ("selected", AppLog.Device(SelectedDevice?.Udid)),
                     ("active", AppLog.Device(_activeCaptureUdid)),
@@ -5005,6 +5014,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(SelectedConnection));
         OnPropertyChanged(nameof(IsWirelessSelected));
         OnPropertyChanged(nameof(IsMediaCastSelected));
+        OnPropertyChanged(nameof(IsAndroidSelected));
         OnPropertyChanged(nameof(IsVideoProtected));
         OnPropertyChanged(nameof(PreviewAndObsVisibility));
         OnPropertyChanged(nameof(TargetResolutionDisplay));
@@ -5290,7 +5300,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     {
         if (_disposed || SelectedDevice is null || HasCaptureSession) return;
         var requestedDevice = SelectedDevice;
-        if (requestedDevice.IsPairedNetwork)
+        if (requestedDevice.IsExternalSource)
         {
             await StartPairedNetworkCaptureAsync(requestedDevice);
             return;
@@ -6232,7 +6242,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
         if (_disposed)
             return (false, 0, false, LocalizationService.Get("CaptureStopped"));
 
-        if (device.IsPairedNetwork)
+        if (device.IsExternalSource)
         {
             if (_sessions.Get(device.Udid) is { HasSession: true, IsStopping: false, Handle: { } existingHandle } &&
                 !IsSessionLifecycleOperationInProgress(device.Udid))
@@ -6248,9 +6258,10 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
             catch (OperationCanceledException) { throw; }
             catch (Exception error)
             {
-                DiagnosticLogger.Exception("capture", "coredevice_mirror_start_failed", error,
+                DiagnosticLogger.Exception("capture", device.IsAndroid
+                    ? "android_mirror_start_failed" : "coredevice_mirror_start_failed", error,
                     ("device", AppLog.Device(device.Udid)));
-                return (false, 0, false, CoreDeviceMirrorFailureMessage(error));
+                return (false, 0, false, ExternalMirrorFailureMessage(device, error));
             }
         }
 
@@ -6784,7 +6795,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void UpdateSelectedDriverStatus()
     {
-        if (SelectedDevice?.IsPairedNetwork == true)
+        if (SelectedDevice?.IsExternalSource == true)
         {
             ApplySelectedDriverState();
             return;
@@ -6794,7 +6805,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
             RefreshWirelessStatus();
             return;
         }
-        if (SelectedDevice is not { IsMediaCast: false, IsPairedNetwork: false } selected) return;
+        if (SelectedDevice is not { IsMediaCast: false, IsPairedNetwork: false, IsAndroid: false } selected) return;
 
         // Status refreshes run automatically at startup and every two seconds.
         // Keep them strictly in registry/SCM/SetupAPI territory: even a
@@ -6811,6 +6822,13 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     private void ApplySelectedDriverState()
     {
         if (SelectedDevice is null) return;
+        if (SelectedDevice.IsAndroid)
+        {
+            // Android needs no Windows driver; ADB reports readiness.
+            DriverState = SelectedDevice.Ready
+                ? LocalizationService.Get("AndroidDriverReady") : SelectedDevice.StatusDisplay;
+            return;
+        }
         if (SelectedDevice.IsPairedNetwork)
         {
             DriverState = LocalizationService.Get("PairedNetworkOnline");
@@ -6843,9 +6861,11 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
         DeviceViewModel device, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
-        if (device.IsPairedNetwork)
+        if (device.IsExternalSource)
         {
-            var message = LocalizationService.Get(CoreDeviceMirrorUnavailable(device) ?? "CoreDeviceMirrorFailed");
+            var message = LocalizationService.Get(device.IsAndroid
+                ? AndroidMirrorUnavailable(device) ?? "AndroidMirrorFailed"
+                : CoreDeviceMirrorUnavailable(device) ?? "CoreDeviceMirrorFailed");
             if (DeviceViewModel.UdidEquals(SelectedDevice?.Udid, device.Udid)) CaptureStatus = message;
             return (false, 0, CaptureFailureKind.None, message, CaptureFailureStage.None);
         }
@@ -8179,7 +8199,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void ShowAdvancedSettings()
     {
-        if (SelectedDevice is null || SelectedDevice.IsWireless) return;
+        if (SelectedDevice is null || SelectedDevice.IsWireless || SelectedDevice.IsAndroid) return;
         var state = GetOrCreateDeviceState(SelectedDevice);
         var device = SelectedDevice;
         var window = new Windows.AdvancedSettingsWindow(state.AdvancedUsbWidth, state.AdvancedUsbHeight)
@@ -8211,7 +8231,8 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
     private async Task RestartUsbSessionAsync(DeviceViewModel device,
         DeviceCaptureState state, string reason)
     {
-        if (_disposed || device.IsWireless || IsBusy || !state.HasSession || state.ExternalCapture is not null) return;
+        if (_disposed || device.IsWireless || device.IsAndroid || IsBusy || !state.HasSession ||
+            state.ExternalCapture is not null) return;
         IsBusy = true;
         var startSettings = CaptureSessionStartSettings(state);
         var gateHeld = false;

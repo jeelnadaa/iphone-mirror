@@ -489,7 +489,7 @@ public partial class DeviceBindingWindow : IPhoneMirror.UI.Controls.RoundedWindo
     {
         void Reconcile(ObservableCollection<DeviceViewModel> target, bool wireless)
         {
-            var current = _sourceDevices.Where(d => d.IsWireless == wireless && !d.IsMediaCast).ToArray();
+            var current = _sourceDevices.Where(d => d.IsWireless == wireless && !d.IsMediaCast && !d.IsAndroid).ToArray();
             foreach (var old in target.Where(d => !current.Contains(d)).ToArray()) target.Remove(old);
             foreach (var device in current.Where(d => !target.Contains(d))) target.Add(device);
         }

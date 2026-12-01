@@ -12,7 +12,7 @@ internal enum DeviceAction { Restart = 1, Shutdown = 2 }
 internal static class DeviceActionService
 {
     internal static bool CanExecute(DeviceViewModel device) => device.Ready &&
-        !device.IsWireless && !device.IsMediaCast &&
+        !device.IsWireless && !device.IsMediaCast && !device.IsAndroid &&
         string.Equals(device.ConnectionType, "USB", StringComparison.OrdinalIgnoreCase);
 
     internal static ProcessStartInfo CreateStartInfo(string bridgePath, string udid, DeviceAction action)

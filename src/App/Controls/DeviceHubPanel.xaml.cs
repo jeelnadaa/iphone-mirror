@@ -122,7 +122,7 @@ internal sealed partial class DeviceHubPanel : UserControl, IDisposable
     }
 
     private static bool CanConnect(DeviceViewModel? device) =>
-        device is { IsMediaCast: false } && (device.Ready || device.IsWireless);
+        device is { IsMediaCast: false, IsAndroid: false } && (device.Ready || device.IsWireless);
 
     private async Task PrepareConnectionAsync(Operation op)
     {

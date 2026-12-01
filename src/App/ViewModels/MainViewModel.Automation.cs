@@ -102,7 +102,7 @@ internal sealed partial class MainViewModel : IAutomationBackend
             var capturing = sameCapture && native is { IsClosed: false, IsInvalid: false } &&
                 status?.State is CaptureState.Streaming;
             var dto = new AutomationDevice(id, device.Name, device.ProductType, device.OsVersion,
-                device.IsWireless ? "airplay" : "usb", online, keyboard is not null && binding is not null,
+                device.IsWireless ? "airplay" : device.IsAndroid ? "adb" : "usb", online, keyboard is not null && binding is not null,
                 profile?.Id, keyboard?.Transport, capturing, geometry,
                 new(touching, touching, touching, touching, touching, touching, keyboard is not null,
                     clipboard, clipboard, clipboard, capturing && width > 0 && height > 0));

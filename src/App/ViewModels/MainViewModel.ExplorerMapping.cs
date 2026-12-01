@@ -85,7 +85,8 @@ internal sealed partial class MainViewModel
                 await StopExplorerMappingAsync();
             return true;
         }
-        if (_disposed || _explorerMappingBusy || !ReferenceEquals(SelectedDevice, device) || device.IsMediaCast)
+        if (_disposed || _explorerMappingBusy || !ReferenceEquals(SelectedDevice, device) || device.IsMediaCast ||
+            device.IsAndroid)
             return false;
         if (_explorerMapping?.Drive is not null && ReferenceEquals(_explorerMapping.Device, device)) return true;
 

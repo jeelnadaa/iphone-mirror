@@ -9,7 +9,7 @@ internal sealed partial class MainViewModel
         CurrentDeviceSession is not ({ IsStarting: true } or { IsStopping: true });
 
     public bool CanSelectDeviceAudio => CanConfigureProjectionAudio &&
-        SelectedDevice is { IsWireless: false } && !IsMediaOutputRunning && !IsMediaOutputTransitioning;
+        SelectedDevice is { IsWireless: false, IsAndroid: false } && !IsMediaOutputRunning && !IsMediaOutputTransitioning;
 
     public bool ShowWindowsAudioControls => !ProjectionAudioOnDevice;
 

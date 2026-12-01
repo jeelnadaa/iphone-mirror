@@ -23,10 +23,12 @@ internal sealed partial class MainViewModel
         try
         {
             AddDiagnosticLog(AppLog.Event("capture_start_begin",
-                ("device", AppLog.Device(device.Udid)), ("kind", "coredevice")));
+                ("device", AppLog.Device(device.Udid)), ("kind", device.IsAndroid ? "android" : "coredevice")));
             // Pairing and connection preparation acquire their own gates.
             // Never hold the native core gate while they are starting.
-            await (CoreDeviceMirrorStarter ?? StartCoreDeviceMirrorAsync)(device, cancellation);
+            await (device.IsAndroid
+                ? AndroidMirrorStarter ?? StartAndroidMirrorAsync
+                : CoreDeviceMirrorStarter ?? StartCoreDeviceMirrorAsync)(device, cancellation);
             return true;
         }
         finally
@@ -52,16 +54,20 @@ internal sealed partial class MainViewModel
             error is InvalidOperationException ? error.Message : LocalizationService.Get("CoreDeviceMirrorFailed");
     }
 
+    private static string ExternalMirrorFailureMessage(DeviceViewModel device, Exception error) =>
+        device.IsAndroid ? AndroidMirrorFailureMessage(error) : CoreDeviceMirrorFailureMessage(error);
+
     private async Task StartPairedNetworkCaptureAsync(DeviceViewModel device)
     {
         try { await StartPairedNetworkSessionAsync(device, _shutdownCancellation.Token); }
         catch (OperationCanceledException) when (_shutdownCancellation.IsCancellationRequested) { }
         catch (Exception error)
         {
-            DiagnosticLogger.Exception("capture", "coredevice_mirror_start_failed", error,
+            DiagnosticLogger.Exception("capture", device.IsAndroid
+                ? "android_mirror_start_failed" : "coredevice_mirror_start_failed", error,
                 ("device", AppLog.Device(device.Udid)));
             if (_disposed) return;
-            var message = CoreDeviceMirrorFailureMessage(error);
+            var message = ExternalMirrorFailureMessage(device, error);
             AddUiLog(LocalizationService.Format("StartFailedFormat", message));
             if (DeviceViewModel.UdidEquals(SelectedDevice?.Udid, device.Udid))
                 CaptureStatus = message;
@@ -74,7 +80,8 @@ internal sealed partial class MainViewModel
     {
         if (Version.TryParse(device.OsVersion, out var version) && version.Major < 27)
             return "CoreDeviceMirrorUnsupported";
-        if (device.IsMediaCast || device.IsDisconnected || !_identityResolver.Resolve(device).IsResolved)
+        if (device.IsMediaCast || device.IsAndroid || device.IsDisconnected ||
+            !_identityResolver.Resolve(device).IsResolved)
             return "CoreDeviceMirrorPair";
         if (_sessions.AnySession && Devices.Any(source =>
                 DeviceViewModel.UdidEquals(AutomationPhysicalId(source.Udid), AutomationPhysicalId(device.Udid)) &&

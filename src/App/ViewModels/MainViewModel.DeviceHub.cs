@@ -14,7 +14,7 @@ internal sealed partial class MainViewModel
 
     private void RefreshWiredDisplayMetadata(DeviceViewModel device)
     {
-        if (device.IsWireless || device.IsMediaCast ||
+        if (device.IsWireless || device.IsMediaCast || device.IsAndroid ||
             (device.State != ConnectionState.UsbPresentNoMux && device.HasWiredDisplayMetadata) ||
             _wiredMetadataReads.ContainsKey(device.Udid) ||
             GetReadyDeviceHubBridge(device) is not { } bridge ||
@@ -64,7 +64,7 @@ internal sealed partial class MainViewModel
     {
         cancellation.ThrowIfCancellationRequested();
         if (IsDeviceHubReady(device)) return;
-        if (_disposed || device.IsMediaCast || !Devices.Contains(device))
+        if (_disposed || device.IsMediaCast || device.IsAndroid || !Devices.Contains(device))
             throw new AutomationException("DEVICE_HUB_CONNECTION_FAILED", "The selected device is unavailable.");
         if (SetupActive)
             throw new AutomationException("MANAGEMENT_BUSY", "Device setup is in progress.");
