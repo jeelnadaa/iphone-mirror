@@ -111,11 +111,16 @@ public:
         std::optional<unsigned> device_turns = std::nullopt);
     void publish_audio(const wireless::MessageHeader& header,
         std::span<const std::uint8_t> payload);
+    // Publishes a frame decoded in-process (for example Android H.264).
+    void publish_decoded(std::shared_ptr<media::DecodedFrame> frame);
     void set_mirror_state(wireless::MirrorSenderState state);
     void set_mirror_geometry(const wireless::MessageHeader& header);
 
 private:
     friend struct WirelessReceiverHubTestAccess;
+    void publish_frame(std::shared_ptr<media::DecodedFrame> frame,
+        std::uint32_t canvas_width, std::uint32_t canvas_height, bool external,
+        std::chrono::steady_clock::time_point received_at);
     std::wstring id_;
     std::wstring name_;
     std::wstring product_type_;

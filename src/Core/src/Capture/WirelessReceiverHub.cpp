@@ -560,6 +560,22 @@ void WirelessClientStream::publish_video(const wireless::MessageHeader& header,
             frame->device_orientation_turns = device_turns;
     }
 
+    publish_frame(std::move(frame), header.width, header.height, external, received_at);
+}
+
+void WirelessClientStream::publish_decoded(std::shared_ptr<media::DecodedFrame> frame) {
+    if (!frame || frame->width == 0 || frame->height == 0) return;
+    if (frame->received_at == std::chrono::steady_clock::time_point{})
+        frame->received_at = std::chrono::steady_clock::now();
+    const auto width = frame->width;
+    const auto height = frame->height;
+    const auto received_at = frame->received_at;
+    publish_frame(std::move(frame), width, height, true, received_at);
+}
+
+void WirelessClientStream::publish_frame(std::shared_ptr<media::DecodedFrame> frame,
+    std::uint32_t canvas_width, std::uint32_t canvas_height, bool external,
+    std::chrono::steady_clock::time_point received_at) {
     std::scoped_lock lock(mutex_);
     // The hub can observe a frame concurrently with a disconnect callback.
     // Re-check the connection while holding the stream lock so a late frame
@@ -580,20 +596,20 @@ void WirelessClientStream::publish_video(const wireless::MessageHeader& header,
         frame->wireless_landscape_run = landscape_run_;
     }
     const bool active_content_changed = active_content != active_screen_content_ ||
-        (active_content && (active_screen_canvas_width_ != header.width ||
-            active_screen_canvas_height_ != header.height));
+        (active_content && (active_screen_canvas_width_ != canvas_width ||
+            active_screen_canvas_height_ != canvas_height));
     if (active_content_changed) {
         // Keep encoded/negotiated geometry separate from the effective pixels
         // published to every preview, export and input-coordinate consumer.
         logging::write(std::format(
             "wireless_active_area device_fp={} active={} decoded={}x{} rect={},{},{}x{} effective={}x{}",
-            anonymous_label(id_), active_content.has_value(), header.width, header.height,
+            anonymous_label(id_), active_content.has_value(), canvas_width, canvas_height,
             active_content ? active_content->x : 0, active_content ? active_content->y : 0,
-            active_content ? active_content->width : header.width,
-            active_content ? active_content->height : header.height, frame->width, frame->height));
+            active_content ? active_content->width : canvas_width,
+            active_content ? active_content->height : canvas_height, frame->width, frame->height));
         active_screen_content_ = active_content;
-        active_screen_canvas_width_ = header.width;
-        active_screen_canvas_height_ = header.height;
+        active_screen_canvas_width_ = canvas_width;
+        active_screen_canvas_height_ = canvas_height;
     }
     const bool format_changed = snapshot_.width != 0 && snapshot_.height != 0 &&
         (snapshot_.width != frame->width || snapshot_.height != frame->height);
@@ -605,7 +621,7 @@ void WirelessClientStream::publish_video(const wireless::MessageHeader& header,
         logging::write(std::format(
             "wireless_resolution model={} panel={}x{} decoded={}x{} effective={}x{} panel_pixels={} orientation={}",
             narrow(product_type_), display ? display->width : 0, display ? display->height : 0,
-            header.width, header.height, frame->width, frame->height, panel_pixels,
+            canvas_width, canvas_height, frame->width, frame->height, panel_pixels,
             frame->width == frame->height ? "unknown" :
                 frame->width > frame->height ? "landscape" : "portrait"));
     }

@@ -1794,6 +1794,32 @@ void test_android_scrcpy_protocol() {
     check(frames.size() == 4, "Media Foundation decodes every Android access unit");
     check(!frames.empty() && frames.front().width == 1080 && frames.front().height == 2340,
         "decoded Android frames keep the cropped 1080x2340 size");
+
+    // The same packets through the external session API used by the app.
+    iPhoneMirror::capture::WirelessCaptureSession session(
+        L"android:fixture", iPhoneMirror::capture::CapturePreferences{});
+    session.start();
+    using iPhoneMirror::capture::ExternalKindH264AccessUnit;
+    using iPhoneMirror::capture::ExternalKindH264Config;
+    check(session.publish_external(ExternalKindH264AccessUnit, 1, 0, access_units.front()),
+        "access units before the config packet are accepted and skipped");
+    check(session.publish_external(ExternalKindH264Config, 1080, 2340, config_packet),
+        "external session accepts an H.264 config packet");
+    check(session.publish_external(ExternalKindH264Config, 1080, 2340, config_packet),
+        "a repeated identical config packet keeps the decoder");
+    for (const auto& unit : access_units)
+        check(session.publish_external(ExternalKindH264AccessUnit, 0, 0, unit),
+            "external session decodes an H.264 access unit");
+    const auto published = session.latest_frame();
+    check(published && published->width == 1080 && published->height == 2340 &&
+        published->color.range == iPhoneMirror::coremedia::ColorRange::Limited,
+        "external H.264 frames reach the shared preview pipeline at native size");
+    check(session.snapshot().video_frames >= 3,
+        "external H.264 session counts published frames");
+    const std::array<std::uint8_t, 4> garbage{1, 2, 3, 4};
+    check(!session.publish_external(ExternalKindH264Config, 1080, 2340, garbage),
+        "external session rejects a config packet without SPS/PPS");
+    session.stop();
 }
 
 void test_media_foundation_decoder() {

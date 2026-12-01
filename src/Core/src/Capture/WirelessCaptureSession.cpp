@@ -1,5 +1,9 @@
 #include "Capture/WirelessCaptureSession.h"
 #include "Capture/UsbOrientationMonitor.h"
+#include "Android/ScrcpyProtocol.h"
+#include "Logging.h"
+
+#include <format>
 
 #include <stdexcept>
 
@@ -41,8 +45,75 @@ bool WirelessCaptureSession::publish_external(std::uint32_t kind,
             payload.size() > 192000 || payload.size() % (height * 2)) return false;
         header.channels = static_cast<std::uint16_t>(height); header.bits_per_sample = 16;
         stream_->publish_audio(header, payload);
+    } else if (kind == ExternalKindH264Config || kind == ExternalKindH264AccessUnit) {
+        return publish_compressed(kind, width, height, payload);
     } else return false;
     return true;
+}
+
+bool WirelessCaptureSession::publish_compressed(std::uint32_t kind, std::uint32_t width,
+    std::uint32_t height, std::span<const std::uint8_t> payload) {
+    if (payload.empty()) return false;
+    std::scoped_lock lock(compressed_mutex_);
+    try {
+        if (kind == ExternalKindH264Config) {
+            auto format = android::h264_format_from_config(payload, width, height);
+            if (!format) {
+                if (++compressed_rejected_ <= 3) logging::write("external_h264 config_rejected");
+                return false;
+            }
+            const bool unchanged = compressed_format_ && compressed_decoder_ &&
+                compressed_format_->sequence_parameter_sets == format->sequence_parameter_sets &&
+                compressed_format_->picture_parameter_sets == format->picture_parameter_sets;
+            if (unchanged) return true;
+            // New stream or new geometry (rotation, resize): publish what the
+            // old decoder still holds, then start a fresh decoder.
+            if (compressed_decoder_) {
+                for (auto& frame : compressed_decoder_->drain())
+                    stream_->publish_decoded(std::make_shared<media::DecodedFrame>(std::move(frame)));
+            }
+            auto decoder = std::make_unique<media::MediaFoundationVideoDecoder>(
+                preferences_.decoder_preference, true);
+            decoder->configure(*format, preferences_.target_fps == 0 ? 60 : preferences_.target_fps, 1);
+            logging::write(std::format("external_h264 configured size={}x{} decoder={} hardware={}",
+                format->width, format->height, decoder->selected_decoder_name(),
+                decoder->selected_decoder_is_hardware()));
+            compressed_decoder_ = std::move(decoder);
+            compressed_format_ = std::move(format);
+            if (!external_active_.load()) external_state(true);
+            return true;
+        }
+        // Access units before the first config packet cannot be decoded.
+        if (!compressed_decoder_) return true;
+        const auto sample = android::annex_b_to_length_prefixed(payload);
+        if (sample.empty()) return false;
+        constexpr std::int64_t FrameDuration = 166667;  // 60 FPS in 100 ns units
+        auto frames = compressed_decoder_->decode(sample, compressed_timestamp_, FrameDuration);
+        compressed_timestamp_ += FrameDuration;
+        for (auto& decoded : frames) {
+            auto frame = std::make_shared<media::DecodedFrame>(std::move(decoded));
+            // Android screen encoders produce video-range BT.709 unless the
+            // stream says otherwise.
+            if (frame->color.primaries == coremedia::ColorPrimaries::Unspecified)
+                frame->color.primaries = coremedia::ColorPrimaries::Bt709;
+            if (frame->color.transfer == coremedia::TransferFunction::Unspecified)
+                frame->color.transfer = coremedia::TransferFunction::Bt709;
+            if (frame->color.matrix == coremedia::MatrixCoefficients::Unspecified)
+                frame->color.matrix = coremedia::MatrixCoefficients::Bt709;
+            if (frame->color.range == coremedia::ColorRange::Unspecified)
+                frame->color.range = coremedia::ColorRange::Limited;
+            frame->received_at = std::chrono::steady_clock::now();
+            stream_->publish_decoded(std::move(frame));
+        }
+        return true;
+    } catch (const std::exception& error) {
+        if (++compressed_rejected_ <= 3)
+            logging::write(std::format("external_h264 decode_failed error={}", error.what()));
+        // Force a fresh decoder on the next config packet.
+        compressed_decoder_.reset();
+        compressed_format_.reset();
+        return false;
+    }
 }
 
 void WirelessCaptureSession::external_state(bool active) {

@@ -4,9 +4,19 @@
 #include "Capture/WirelessReceiverHub.h"
 
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <string>
 
 namespace iPhoneMirror::capture {
+
+// im_external_session_push kinds. 1 and 5-8 carry I420 frames, 2 carries
+// 48 kHz s16 PCM (width = rate, height = channels). 9 and 10 carry
+// compressed H.264 in Annex-B, as sent by the scrcpy server on Android:
+//   9  config packet (SPS/PPS); width/height = stream size from codec meta
+//   10 one access unit
+inline constexpr std::uint32_t ExternalKindH264Config = 9;
+inline constexpr std::uint32_t ExternalKindH264AccessUnit = 10;
 
 class WirelessCaptureSession final : public ICaptureSession {
 public:
@@ -44,6 +54,16 @@ private:
     CapturePreferences preferences_;
     bool external_{};
     std::atomic_bool external_active_{true};
+
+    // Compressed external video (Android over ADB/scrcpy): decoded in-process
+    // by the hardware-preferred Media Foundation decoder.
+    bool publish_compressed(std::uint32_t kind, std::uint32_t width,
+        std::uint32_t height, std::span<const std::uint8_t> payload);
+    std::mutex compressed_mutex_;
+    std::unique_ptr<media::MediaFoundationVideoDecoder> compressed_decoder_;
+    std::optional<coremedia::FormatDescription> compressed_format_;
+    std::int64_t compressed_timestamp_{};
+    std::uint64_t compressed_rejected_{};
 };
 
 } // namespace iPhoneMirror::capture
