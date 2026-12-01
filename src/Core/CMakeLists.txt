@@ -15,6 +15,7 @@ set(IPHONEMIRROR_CORE_SOURCES
     src/Capture/UsbOrientationMonitor.cpp
     src/Capture/WirelessReceiverHub.cpp
     src/Capture/WirelessCaptureSession.cpp
+    src/Android/ScrcpyProtocol.cpp
     src/Media/H264.cpp
     src/Media/BundledH264Decoder.cpp
     src/Media/CoreMedia.cpp
@@ -174,6 +175,7 @@ if(IPHONEMIRROR_BUILD_TESTS)
         src/Protocol/Plist.cpp
         src/Protocol/QuickTimePacket.cpp
         src/Protocol/QuickTimeSession.cpp
+        src/Android/ScrcpyProtocol.cpp
         src/Media/H264.cpp
         src/Media/BundledH264Decoder.cpp
         src/Media/CoreMedia.cpp

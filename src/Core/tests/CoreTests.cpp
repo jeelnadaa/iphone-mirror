@@ -1,4 +1,5 @@
 #include "Transport/UsbMuxClient.h"
+#include "Android/ScrcpyProtocol.h"
 #include "Audio/WasapiRenderer.h"
 #include "Media/CoreMedia.h"
 #include "Media/H264.h"
@@ -1692,6 +1693,107 @@ void test_apple_usb_reenumeration_selection() {
     active_quicktime.active_configuration_known = false;
     check(!is_libusb0_quicktime_configuration_active(active_quicktime),
         "a configuration value without a successful GET_CONFIGURATION is not trusted");
+}
+
+std::vector<std::uint8_t> hex_bytes(std::string_view hex) {
+    std::vector<std::uint8_t> out;
+    for (std::size_t index = 0; index + 1 < hex.size(); index += 2)
+        out.push_back(static_cast<std::uint8_t>(std::stoul(std::string(hex.substr(index, 2)), nullptr, 16)));
+    return out;
+}
+
+void test_android_scrcpy_protocol() {
+    namespace android = iPhoneMirror::android;
+    const std::array<std::uint8_t, 12> meta{0x68, 0x32, 0x36, 0x34, 0, 0, 0x04, 0x38, 0, 0, 0x09, 0x24};
+    const auto parsed_meta = android::parse_video_codec_meta(meta);
+    check(parsed_meta && parsed_meta->codec_id == android::CodecH264 &&
+        parsed_meta->width == 1080 && parsed_meta->height == 2340,
+        "scrcpy video codec meta parses codec and size");
+    auto bad_meta = meta;
+    bad_meta[0] = 'x';
+    check(!android::parse_video_codec_meta(bad_meta), "scrcpy rejects unknown video codecs");
+    const std::array<std::uint8_t, 4> raw_audio{0x00, 0x72, 0x61, 0x77};
+    check(android::parse_audio_codec_id(raw_audio) == android::AudioRaw,
+        "scrcpy raw audio codec id parses");
+
+    // Config flag (bit 63), key-frame flag (bit 62), PTS 1234567 us, 4096-byte payload.
+    std::array<std::uint8_t, 12> header{};
+    const std::uint64_t flags = (1ULL << 62U) | 1234567ULL;
+    for (int index = 0; index < 8; ++index)
+        header[index] = static_cast<std::uint8_t>(flags >> (56 - 8 * index));
+    header[10] = 0x10;
+    const auto packet = android::parse_packet_header(header);
+    check(packet && !packet->config && packet->key_frame && packet->pts_us == 1234567 &&
+        packet->size == 4096, "scrcpy packet header parses flags, PTS and size");
+    header[0] |= 0x80;
+    const auto config = android::parse_packet_header(header);
+    check(config && config->config, "scrcpy packet header parses the config flag");
+    std::array<std::uint8_t, 12> oversized{};
+    oversized[8] = 0xFF;
+    check(!android::parse_packet_header(oversized), "scrcpy rejects oversized packets");
+
+    const std::array<std::uint8_t, 12> annex{0, 0, 0, 1, 0x67, 0xAA, 0, 0, 1, 0x68, 0xBB, 0xCC};
+    const auto units = android::split_annex_b(annex);
+    check(units.size() == 2 && units[0].size() == 2 && units[1].size() == 3,
+        "Annex-B splitting handles 3- and 4-byte start codes");
+    const auto prefixed = android::annex_b_to_length_prefixed(annex);
+    check(prefixed == std::vector<std::uint8_t>{0, 0, 0, 2, 0x67, 0xAA, 0, 0, 0, 3, 0x68, 0xBB, 0xCC},
+        "Annex-B converts to 4-byte length-prefixed samples");
+
+    struct SpsCase { std::string_view hex; std::uint32_t width; std::uint32_t height; };
+    for (const auto& item : std::array<SpsCase, 3>{{
+             {"67640033acd940440127e59f0110000003001000000780f1831960", 1080, 2340},
+             {"67640033acd94024c089e7970110000003001000000780f1831960", 2340, 1080},
+             {"67640020acd9405005bb0110000003001000000780f1831960", 1280, 720}}}) {
+        const auto dimensions = android::h264_sps_dimensions(hex_bytes(item.hex));
+        check(dimensions && dimensions->width == item.width && dimensions->height == item.height,
+            "H.264 SPS dimensions include frame cropping");
+    }
+
+    // End to end: split the fixture the way scrcpy sends it (one config
+    // packet with SPS/PPS, then one packet per access unit) and decode it.
+    const auto stream = read_fixture("fixtures/android/testsrc-1080x2340.h264");
+    std::vector<std::uint8_t> config_packet;
+    std::vector<std::vector<std::uint8_t>> access_units;
+    const std::array<std::uint8_t, 4> start{0, 0, 0, 1};
+    bool current_has_slice = false;
+    for (const auto unit : android::split_annex_b(stream)) {
+        const auto type = unit[0] & 0x1FU;
+        const bool slice = type == 1 || type == 5;
+        // first_mb_in_slice == 0 (ue(v) "1" bit) starts a new picture.
+        const bool first_slice = slice && unit.size() > 1 && (unit[1] & 0x80U) != 0;
+        std::vector<std::uint8_t>* target = &config_packet;
+        if (type != 7 && type != 8) {
+            if (access_units.empty() || (first_slice && current_has_slice)) {
+                access_units.emplace_back();
+                current_has_slice = false;
+            }
+            current_has_slice |= slice;
+            target = &access_units.back();
+        }
+        target->insert(target->end(), start.begin(), start.end());
+        target->insert(target->end(), unit.begin(), unit.end());
+    }
+    check(access_units.size() == 4, "Android fixture splits into four access units");
+    const auto format = android::h264_format_from_config(config_packet, 1, 1);
+    check(format && format->width == 1080 && format->height == 2340 &&
+        format->video_codec() == iPhoneMirror::coremedia::VideoCodec::H264,
+        "scrcpy config packet builds an H.264 decoder format");
+    if (!format) return;
+    iPhoneMirror::media::MediaFoundationVideoDecoder decoder(
+        iPhoneMirror::media::DecoderPreference::Auto, true);
+    decoder.configure(*format, 60, 1);
+    std::vector<iPhoneMirror::media::DecodedFrame> frames;
+    std::int64_t timestamp{};
+    for (const auto& unit : access_units) {
+        for (auto& frame : decoder.decode(android::annex_b_to_length_prefixed(unit), timestamp, 166667))
+            frames.push_back(std::move(frame));
+        timestamp += 166667;
+    }
+    for (auto& frame : decoder.drain()) frames.push_back(std::move(frame));
+    check(frames.size() == 4, "Media Foundation decodes every Android access unit");
+    check(!frames.empty() && frames.front().width == 1080 && frames.front().height == 2340,
+        "decoded Android frames keep the cropped 1080x2340 size");
 }
 
 void test_media_foundation_decoder() {
@@ -3411,6 +3513,7 @@ int main(int argc, char** argv) {
     }
     try {
         test_plist();
+        test_android_scrcpy_protocol();
         test_sdr_bgra_converter();
         test_device_metadata_recovery();
         test_decoder_runtime_fallback_chain();
