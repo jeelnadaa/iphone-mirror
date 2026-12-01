@@ -72,6 +72,19 @@ Why this shape:
 | Stay awake while plugged in | — | ✓ extra |
 | Multiple devices | ✓ | ✓ one session per serial |
 
+## Status (2026-12-02)
+
+| Piece | Where | State |
+|---|---|---|
+| scrcpy v5 protocol parsing, H.264 SPS sizes | `src/Core/src/Android/ScrcpyProtocol.*` | Done, unit-tested |
+| In-process hardware decode into the shared pipeline (external kinds 9/10), decoder rebuild after failures | `WirelessCaptureSession`, `WirelessClientStream::publish_decoded` | Done; end-to-end test decodes a 1080×2340 stream |
+| ADB host-protocol client | `src/App/Services/Android/AdbClient.cs` | Done, tested against a fake ADB server |
+| Video/audio socket reader (sessions, rotation, raw PCM, audio-unavailable) | `ScrcpyStreamReader.cs` | Done, tested |
+| Server launcher, pinned and hash-verified jar | `ScrcpyServer.cs`, `scripts/fetch_scrcpy_server.ps1` | Done; command line pinned by test |
+| Feed, native sink, ADB discovery | `AndroidCaptureFeed.cs`, `NativeExternalSink.cs`, `AdbLocator.cs` | Done, builds; not yet exercised on a phone |
+| **Android devices in Sources, Start/Stop, status text (5 languages)** | `DeviceViewModel`, `MainViewModel` | **Next.** About 190 device-type branch points must keep Apple driver, USB QuickTime and bridge flows away from Android devices |
+| Control (touch, keys, text, clipboard), Wi-Fi pairing | | Planned (phases C, D) |
+
 ## Phases
 
 1. **A: Core session.** `AndroidCaptureSession` (Annex-B to length-prefixed
